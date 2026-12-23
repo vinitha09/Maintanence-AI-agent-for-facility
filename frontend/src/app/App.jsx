@@ -68,6 +68,32 @@ function App() {
   const [showAuth, setShowAuth] = useState(() =>
     new URLSearchParams(window.location.search).has("auth")
   );
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState("");
+
+  async function handleDemoLogin() {
+    setDemoBusy(true);
+    setDemoError("");
+    try {
+      const response = await apiFetch("/auth/demo-login", { method: "POST" });
+      if (!response.ok) {
+        throw await responseError(
+          response,
+          "The demo could not be opened. Please try again in a moment."
+        );
+      }
+      const data = await response.json();
+      setError("");
+      setUser(data.user);
+    } catch (requestError) {
+      setDemoError(
+        requestError.message ||
+          "The demo could not be opened. Please try again in a moment."
+      );
+    } finally {
+      setDemoBusy(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -311,7 +337,14 @@ function App() {
     return <main className="auth-page">Checking your session…</main>;
   }
   if (!user && !showAuth) {
-    return <LandingPage onSignIn={() => setShowAuth(true)} />;
+    return (
+      <LandingPage
+        onSignIn={() => setShowAuth(true)}
+        onDemo={handleDemoLogin}
+        demoBusy={demoBusy}
+        demoError={demoError}
+      />
+    );
   }
   if (!user) {
     return (
