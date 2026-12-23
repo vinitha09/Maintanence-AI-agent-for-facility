@@ -121,6 +121,25 @@
   font-size: 16px;
 }
 
+.landing-demo-note {
+  color: var(--muted, #9aabb2);
+  line-height: 1.6;
+  max-width: 760px;
+  margin: -24px 0 32px;
+}
+
+.landing-demo-error {
+  color: #f0a3a3;
+  line-height: 1.6;
+  max-width: 760px;
+  margin: -24px 0 16px;
+}
+
+.landing-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .landing-example {
   border: 1px solid var(--border, #2a3a42);
   border-radius: 16px;

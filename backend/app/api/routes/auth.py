@@ -1,5 +1,6 @@
 import logging
 import os
+import secrets
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
@@ -45,6 +46,7 @@ from backend.app.services.auth_security import (
     verify_password,
     verify_unknown_user_password,
 )
+from backend.app.services.demo_seed import ensure_demo_data
 from backend.app.services.email import (
     EmailConfigurationError,
     EmailDeliveryError,
@@ -232,6 +234,46 @@ def admin_login(
     session: Session = Depends(get_session),
 ):
     return _login(data, UserRole.ADMIN, response, session)
+
+
+DEMO_USER_EMAIL = "demo@maintenance-ai.example"
+
+
+@router.post("/demo-login", response_model=AuthResponse)
+def demo_login(
+    response: Response,
+    session: Session = Depends(get_session),
+):
+    """One-click sign-in to the sample plant. Disabled unless the
+    DEMO_LOGIN_ENABLED environment variable is set to "true"."""
+    if os.getenv("DEMO_LOGIN_ENABLED", "false").lower() != "true":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Demo login is not enabled.",
+        )
+    user = session.exec(
+        select(User).where(
+            User.email == DEMO_USER_EMAIL, User.deleted_at.is_(None)
+        )
+    ).first()
+    if user is None:
+        user = User(
+            name="Demo Technician",
+            email=DEMO_USER_EMAIL,
+            # Random unknown password: demo access is only via this endpoint.
+            password_hash=hash_password(secrets.token_urlsafe(48)),
+            role=UserRole.USER.value,
+            is_verified=True,
+            is_approved=True,
+            is_invited=True,
+            is_active=True,
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+    ensure_demo_data(session)
+    _set_session_cookie(response, user)
+    return AuthResponse(user=UserRead.model_validate(user))
 
 
 @router.get("/me", response_model=UserRead)

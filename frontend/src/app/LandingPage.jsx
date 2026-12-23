@@ -46,7 +46,7 @@ const STEPS = [
   },
 ];
 
-export default function LandingPage({ onSignIn }) {
+export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
   return (
     <main className="landing">
       <header className="landing-nav">
@@ -82,13 +82,31 @@ export default function LandingPage({ onSignIn }) {
           work, so every job makes the next job faster.
         </p>
         <div className="landing-cta">
-          <button type="button" className="landing-button landing-button-large" onClick={onSignIn}>
-            Open the live app
+          <button
+            type="button"
+            className="landing-button landing-button-large"
+            onClick={onDemo}
+            disabled={demoBusy}
+          >
+            {demoBusy ? "Opening demo…" : "Try the live demo"}
+          </button>
+          <button type="button" className="landing-button" onClick={onSignIn}>
+            Sign in
           </button>
           <a className="landing-link landing-link-large" href="#how-it-works">
             How it works ↓
           </a>
         </div>
+        {demoError && (
+          <p className="landing-demo-error" role="alert">
+            {demoError}
+          </p>
+        )}
+        <p className="landing-demo-note">
+          The demo opens a sample plant with machines, maintenance history, and
+          manuals. Try asking: “Pump P-101 is vibrating and heating. What
+          should I check?”
+        </p>
 
         <div className="landing-example" aria-label="Example question and answer">
           <p className="landing-example-q">
