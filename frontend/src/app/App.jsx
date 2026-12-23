@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import AuthPage from "./AuthPage";
+import LandingPage from "./LandingPage";
 import AdminUsersPage from "./AdminUsersPage";
 import RegisterMachine from "../features/machines/RegisterMachine";
 import MachinesPage from "../features/machines/MachinesPage";
@@ -64,6 +65,9 @@ function App() {
   const [workspaceVersion, setWorkspaceVersion] = useState(0);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [showAuth, setShowAuth] = useState(() =>
+    new URLSearchParams(window.location.search).has("auth")
+  );
 
   useEffect(() => {
     let active = true;
@@ -305,6 +309,9 @@ function App() {
 
   if (authLoading) {
     return <main className="auth-page">Checking your session…</main>;
+  }
+  if (!user && !showAuth) {
+    return <LandingPage onSignIn={() => setShowAuth(true)} />;
   }
   if (!user) {
     return (
