@@ -31,7 +31,7 @@ const BUILDING_NEXT = [
 const STEPS = [
   {
     title: "Record the work",
-    text: "Technicians write daily checks, problems, and repairs against a specific machine instead of only in a paper book.",
+    text: "Technicians write daily updates and problems against a specific machine, ask AI for a solution, then record the repair solution that closed it.",
   },
   {
     title: "Link the manuals",
@@ -82,7 +82,7 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError, the
         <p className="landing-eyebrow">For plants with paper logbooks</p>
         <h1>Maintenance history your team can search.</h1>
         <p className="landing-lead">
-          Record daily checks, problems, and repairs for each machine. Link its
+          Record daily updates, problems, and repair solutions for each machine. Link its
           manuals. When a fault repeats, ask what happened before and get an
           answer with the old logs and manual pages cited.
         </p>

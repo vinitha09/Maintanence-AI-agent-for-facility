@@ -144,7 +144,7 @@ export default function MachinePassportPage({
           </p>
           <div className="passport-actions">
             <button type="button" className="primary-button" onClick={onAddLog}>
-              Add log
+              Add record
             </button>
             <button type="button" onClick={onOpenManuals}>Manuals</button>
           </div>
@@ -174,7 +174,7 @@ export default function MachinePassportPage({
         <article className="content-card">
           <span>Open problems</span>
           <strong>{loading ? "…" : summary.open}</strong>
-          <small>Waiting for a linked repair</small>
+          <small>Waiting for a repair solution</small>
         </article>
         <article className="content-card">
           <span>Last record</span>
@@ -201,7 +201,7 @@ export default function MachinePassportPage({
             ) : logs.length === 0 ? (
               <p className="passport-empty">
                 No maintenance history has been recorded for this machine yet.
-                Add daily logbook entries and repairs so the AI can learn from
+                Add daily updates, problems, and repair solutions so the AI can learn from
                 them.
               </p>
             ) : (
@@ -215,7 +215,7 @@ export default function MachinePassportPage({
                           <time dateTime={log.recorded_on}>
                             {formatDate(log.recorded_on)}
                           </time>
-                          <h3>{readable(log.record_type)}</h3>
+                          <h3>{{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[log.record_type] ?? readable(log.record_type)}</h3>
                         </div>
                         <span className="passport-chip">
                           {log.record_type === "problem"
@@ -223,8 +223,8 @@ export default function MachinePassportPage({
                               ? "Problem closed"
                               : "Open problem"
                             : log.record_type === "repair"
-                              ? "Repair completed"
-                              : "Routine check"}
+                              ? "Problem solved"
+                              : "Daily update"}
                         </span>
                       </div>
                       {log.record_type === "problem" && log.symptoms && (
@@ -238,8 +238,8 @@ export default function MachinePassportPage({
                       {log.record_type === "repair" && (
                         <p className="linked-record">
                           {log.related_problem_id
-                            ? "This repair closed a reported problem."
-                            : "Preventive or direct repair — no reported problem linked."}
+                            ? "This repair solution closed the reported problem."
+                            : "Preventive maintenance work — no reported problem linked."}
                         </p>
                       )}
                       {log.record_type === "repair" &&

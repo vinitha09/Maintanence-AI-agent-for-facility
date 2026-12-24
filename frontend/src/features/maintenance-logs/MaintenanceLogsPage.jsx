@@ -5,13 +5,13 @@ import { apiFetch, responseError } from "../../shared/api";
 const TODAY = new Date().toISOString().slice(0, 10);
 const TYPES = [
   { id: "all", label: "All records" },
-  { id: "daily", label: "Daily" },
+  { id: "daily", label: "Daily updates" },
   { id: "problem", label: "Problems" },
-  { id: "repair", label: "Repairs" },
+  { id: "repair", label: "Repair solutions" },
 ];
 
 function typeLabel(type) {
-  return { daily: "Daily log", problem: "Problem", repair: "Repair" }[type] ?? type;
+  return { daily: "Daily update", problem: "Problem", repair: "Repair solution" }[type] ?? type;
 }
 
 export default function MaintenanceLogsPage({
@@ -23,6 +23,9 @@ export default function MaintenanceLogsPage({
   isAdmin = false,
   initialMachineId = "",
   openFormRequest = 0,
+  initialRepairProblem = null,
+  initialProblemDraft = null,
+  onAskProblem,
   onLogsChanged,
 }) {
   const [activeType, setActiveType] = useState("all");
@@ -31,21 +34,32 @@ export default function MaintenanceLogsPage({
   const [logsError, setLogsError] = useState("");
   const [saving, setSaving] = useState(false);
   const [closingProblemId, setClosingProblemId] = useState(null);
+  const [lastReportedProblem, setLastReportedProblem] = useState(null);
   const [editingLog, setEditingLog] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
-  const [showForm, setShowForm] = useState(openFormRequest > 0);
+  const [showForm, setShowForm] = useState(openFormRequest > 0 || Boolean(initialRepairProblem) || Boolean(initialProblemDraft));
   const [search, setSearch] = useState("");
   const [machineFilter, setMachineFilter] = useState(initialMachineId);
   const [statusFilter, setStatusFilter] = useState("");
   const [form, setForm] = useState({
-    recordType: "daily",
-    machineId: initialMachineId,
+    recordType: initialRepairProblem
+      ? "repair"
+      : initialProblemDraft
+        ? "problem"
+        : "daily",
+    machineId: initialRepairProblem
+      ? String(initialRepairProblem.machine_id)
+      : initialProblemDraft?.machineId
+        ? String(initialProblemDraft.machineId)
+        : initialMachineId,
     date: TODAY,
-    symptoms: "",
-    description: "",
+    symptoms: initialProblemDraft?.symptoms ?? "",
+    description:
+      initialRepairProblem?.description ?? initialProblemDraft?.description ?? "",
+    aiSuggestion: initialProblemDraft?.aiSuggestion ?? "",
     repairActions: "",
     outcome: "",
-    relatedProblemId: "",
+    relatedProblemId: initialRepairProblem ? String(initialRepairProblem.id) : "",
   });
 
   useEffect(() => {
@@ -167,6 +181,10 @@ export default function MaintenanceLogsPage({
       recorded_on: form.date,
       description: form.description.trim(),
       symptoms: form.recordType === "problem" ? form.symptoms.trim() : null,
+      ai_suggestion:
+        form.recordType === "problem" && form.aiSuggestion.trim()
+          ? form.aiSuggestion.trim().slice(0, 8000)
+          : null,
       repair_actions: form.recordType === "repair" ? form.repairActions.trim() : null,
       outcome: form.recordType === "repair" ? form.outcome.trim() : null,
       related_problem_id:
@@ -192,6 +210,7 @@ export default function MaintenanceLogsPage({
             : log
         ),
       ]);
+      setLastReportedProblem(data.record_type === "problem" ? data : null);
       setActiveType(form.recordType);
       setMachineFilter(String(form.machineId));
       setForm((previous) => ({
@@ -199,6 +218,7 @@ export default function MaintenanceLogsPage({
         date: TODAY,
         symptoms: "",
         description: "",
+        aiSuggestion: "",
         repairActions: "",
         outcome: "",
         relatedProblemId: "",
@@ -214,7 +234,7 @@ export default function MaintenanceLogsPage({
   async function closeProblem(logId) {
     if (
       !window.confirm(
-        "Close this problem without recording a repair? Use this only for a false alarm, duplicate, or work recorded elsewhere."
+        "Close this problem without recording a repair solution? Use this only for a false alarm, duplicate, or work recorded elsewhere."
       )
     ) {
       return;
@@ -292,7 +312,7 @@ export default function MaintenanceLogsPage({
         <div>
           <h1>Maintenance Logs</h1>
           <p className="page-description">
-            Daily check = routine observation. Problem = fault waiting for action. Repair = completed work that can close a problem.
+            Daily update = routine observation. Problem = fault waiting for action. Repair solution = completed work that closes its problem.
           </p>
         </div>
         <div className="page-actions">
@@ -313,7 +333,7 @@ export default function MaintenanceLogsPage({
           <div className="panel-heading">
             <div>
               <h2>Add maintenance record</h2>
-              <p>Report a problem first when a fault is found. When work is finished, record the repair and link it to that problem.</p>
+              <p>First report the problem, then ask AI for a solution. After doing the work, record the repair solution here to close that problem.</p>
             </div>
           </div>
           <div className="log-form-grid">
@@ -323,16 +343,16 @@ export default function MaintenanceLogsPage({
                 value={form.recordType}
                 onChange={(event) => updateForm("recordType", event.target.value)}
               >
-                <option value="daily">Daily log</option>
+                <option value="daily">Daily update</option>
                 <option value="problem">Report problem</option>
-                <option value="repair">Record completed repair</option>
+                <option value="repair">Record repair solution</option>
               </select>
               <small className="field-help">
                 {form.recordType === "daily"
-                  ? "Routine check. No fault needs action."
+                  ? "Daily update. No fault needs action."
                   : form.recordType === "problem"
-                    ? "Fault found. It stays open until a repair closes it."
-                    : "Work is finished. Link an open problem to close it automatically."}
+                    ? "Fault found. Ask AI for a solution, then record the repair solution to close it."
+                    : "Work is finished. Link the reported problem so saving closes it automatically."}
               </small>
             </label>
             <label>
@@ -363,7 +383,7 @@ export default function MaintenanceLogsPage({
 
             {form.recordType === "repair" && (
               <label className="full-width">
-                Which open problem does this repair fix?
+                Which reported problem does this repair solution close?
                 <select
                   value={form.relatedProblemId}
                   onChange={(event) => updateForm("relatedProblemId", event.target.value)}
@@ -371,7 +391,7 @@ export default function MaintenanceLogsPage({
                 >
                   <option value="">
                     {form.machineId
-                      ? "No reported problem — preventive or direct repair"
+                      ? "No reported problem — preventive maintenance work"
                       : "Select a machine first"}
                   </option>
                   {openProblemsForSelectedMachine.map((problem) => (
@@ -382,10 +402,10 @@ export default function MaintenanceLogsPage({
                 </select>
                 <small className="field-help">
                   {form.relatedProblemId
-                    ? "Saving this repair will close the selected problem."
+                    ? "Saving this repair solution will close the selected problem."
                     : openProblemsForSelectedMachine.length > 0
                       ? "Choose one if this work fixes a reported problem."
-                      : "No open problem for this machine. This will be saved as preventive/direct repair."}
+                      : "No open problem for this machine. This will be saved as preventive maintenance work."}
                 </small>
               </label>
             )}
@@ -400,6 +420,20 @@ export default function MaintenanceLogsPage({
                   required
                 />
               </label>
+            )}
+
+            {form.recordType === "problem" && form.aiSuggestion && (
+              <div className="full-width linked-record">
+                <strong>AI suggested solution saved with this problem.</strong>
+                <p>
+                  This is advice only. The problem closes only when the actual
+                  repair solution is recorded after the work.
+                </p>
+                <details>
+                  <summary>View AI suggestion</summary>
+                  <p>{form.aiSuggestion}</p>
+                </details>
+              </div>
             )}
 
             <label className="full-width">
@@ -426,7 +460,7 @@ export default function MaintenanceLogsPage({
             {form.recordType === "repair" && (
               <>
                 <label className="full-width">
-                  Repair actions
+                  Solution steps / work done
                   <textarea
                     value={form.repairActions}
                     onChange={(event) => updateForm("repairActions", event.target.value)}
@@ -455,14 +489,40 @@ export default function MaintenanceLogsPage({
                 : form.recordType === "problem"
                   ? "Report open problem"
                   : form.recordType === "repair" && form.relatedProblemId
-                    ? "Save repair and close problem"
+                    ? "Save repair solution and close problem"
                     : form.recordType === "repair"
-                      ? "Save completed repair"
-                      : "Save daily log"}
+                      ? "Save repair solution"
+                      : "Save daily update"}
             </button>
             <button type="button" onClick={() => setShowForm(false)}>Cancel</button>
           </div>
         </form>
+      )}
+
+      {lastReportedProblem && (
+        <section className="problem-solution-banner" aria-label="Problem reported">
+          <div>
+            <h2>Problem reported for {machineName(lastReportedProblem.machine_id)}</h2>
+            <p>
+              Next step: ask AI for a solution using this machine&apos;s history
+              and manuals. After the work, record the repair solution to close it.
+            </p>
+          </div>
+          <div className="maintenance-record-actions">
+            {onAskProblem && (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => onAskProblem(lastReportedProblem)}
+              >
+                Ask AI for solution
+              </button>
+            )}
+            <button type="button" onClick={() => startRepair(lastReportedProblem)}>
+              Record repair solution
+            </button>
+          </div>
+        </section>
       )}
 
       <div className="logs-tabs" role="tablist" aria-label="Maintenance record types">
@@ -487,7 +547,7 @@ export default function MaintenanceLogsPage({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search machine, symptom, repair, outcome…"
+            placeholder="Search machine, symptom, solution, result…"
           />
         </label>
         <label className="field">
@@ -546,7 +606,7 @@ export default function MaintenanceLogsPage({
                   {log.record_type === "repair" && (
                     <>
                       <label>
-                        Repair actions
+                        Solution steps / work done
                         <textarea
                           required
                           value={editingLog.repair_actions ?? ""}
@@ -587,13 +647,19 @@ export default function MaintenanceLogsPage({
                         <p><strong>What is wrong:</strong> {log.description}</p>
                         {repairByProblemId.get(log.id) ? (
                           <p className="linked-record">
-                            <strong>Fixed by repair on {repairByProblemId.get(log.id).recorded_on}:</strong>{" "}
+                            <strong>Solved by repair solution on {repairByProblemId.get(log.id).recorded_on}:</strong>{" "}
                             {repairByProblemId.get(log.id).outcome}
                           </p>
                         ) : log.status === "CLOSED" ? (
-                          <p className="linked-record">Closed without a linked repair record.</p>
+                          <p className="linked-record">Closed without a linked repair solution.</p>
                         ) : (
-                          <p className="linked-record">Waiting for repair. Use “Record repair” when the work is finished.</p>
+                          <p className="linked-record">Next step: Ask AI for a solution. After the work, record the repair solution to close this problem.</p>
+                        )}
+                        {log.ai_suggestion && (
+                          <details className="log-more">
+                            <summary>AI suggested solution (advice only)</summary>
+                            <p>{log.ai_suggestion}</p>
+                          </details>
                         )}
                       </>
                     )}
@@ -607,7 +673,7 @@ export default function MaintenanceLogsPage({
                               logById.get(log.related_problem_id).description}
                           </p>
                         ) : (
-                          <p className="linked-record">Preventive or direct repair — no reported problem linked.</p>
+                          <p className="linked-record">Preventive maintenance work — no reported problem linked.</p>
                         )}
                         <p><strong>Fault / root cause:</strong> {log.description}</p>
                         {log.repair_actions && <p><strong>Work done:</strong> {log.repair_actions}</p>}
@@ -623,29 +689,36 @@ export default function MaintenanceLogsPage({
                         </span>
                         {log.status !== "CLOSED" && (
                           <>
-                            <button
-                              type="button"
-                              className="primary-button"
-                              onClick={() => startRepair(log)}
-                            >
-                              Record repair
+                            {onAskProblem && (
+                              <button
+                                type="button"
+                                className="primary-button"
+                                onClick={() => onAskProblem(log)}
+                              >
+                                Ask AI for solution
+                              </button>
+                            )}
+                            <button type="button" onClick={() => startRepair(log)}>
+                              Record repair solution
                             </button>
                             <button
                               type="button"
                               disabled={closingProblemId === log.id}
                               onClick={() => closeProblem(log.id)}
                             >
-                              {closingProblemId === log.id ? "Closing…" : "Close without repair"}
+                              {closingProblemId === log.id ? "Closing…" : "Close without solution"}
                             </button>
                           </>
                         )}
                       </>
                     )}
                     {log.record_type === "repair" && (
-                      <span className="chip chip-success">Repair completed</span>
+                      <span className="chip chip-success">
+                        {log.related_problem_id ? "Problem solved" : "Preventive work"}
+                      </span>
                     )}
                     {log.record_type === "daily" && (
-                      <span className="chip">Routine check</span>
+                      <span className="chip">Daily update</span>
                     )}
                     <button type="button" onClick={() => setEditingLog({ ...log })}>Edit</button>
                     {isAdmin && (
