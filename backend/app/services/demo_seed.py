@@ -13,6 +13,7 @@ from backend.app.models.maintenance import (
     Facility,
     FunctionalSystem,
     Machine,
+    MachineManual,
     MaintenanceLog,
     Organization,
     PhysicalLocation,
@@ -181,7 +182,7 @@ def _get_or_create(session: Session, model, defaults: dict, **filters):
 
 def ensure_demo_data(session: Session) -> dict:
     """Create the demo plant if missing. Returns counts of new records."""
-    created = {"machines": 0, "logs": 0, "manual_chunks": 0}
+    created = {"machines": 0, "logs": 0, "manuals": 0, "manual_chunks": 0}
     org, _ = _get_or_create(
         session,
         Organization,
@@ -262,8 +263,24 @@ def ensure_demo_data(session: Session) -> dict:
         new_log_ids.append(log.id)
         created["logs"] += 1
 
+    demo_manuals = {}
     for code, document_id, filename, page_number, text in DEMO_MANUAL_CHUNKS:
         machine = machines[code]
+        if document_id not in demo_manuals:
+            manual, was_created = _get_or_create(
+                session,
+                MachineManual,
+                {
+                    "machine_id": machine.id,
+                    "filename": filename,
+                    # Demo manuals are indexed sample text, not uploaded files.
+                    "file_path": f"demo/{filename}",
+                },
+                document_id=document_id,
+            )
+            demo_manuals[document_id] = manual
+            created["manuals"] += int(was_created)
+        manual = demo_manuals[document_id]
         existing = session.exec(
             select(SearchableChunk).where(
                 SearchableChunk.source_type == "manual",
@@ -272,6 +289,9 @@ def ensure_demo_data(session: Session) -> dict:
             )
         ).first()
         if existing is not None:
+            if existing.manual_id is None:
+                existing.manual_id = manual.id
+                session.add(existing)
             continue
         session.add(
             SearchableChunk(
@@ -280,6 +300,7 @@ def ensure_demo_data(session: Session) -> dict:
                 source_type="manual",
                 source_id=document_id,
                 chunk_index=page_number,
+                manual_id=manual.id,
                 document_id=document_id,
                 filename=filename,
                 page_number=page_number,

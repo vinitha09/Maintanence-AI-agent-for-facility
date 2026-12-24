@@ -11,6 +11,7 @@ export default function MachinesPage({
   canRegister,
   onRegister,
   onChanged,
+  onOpenPassport,
 }) {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
@@ -179,6 +180,9 @@ export default function MachinesPage({
                   : ""}
               </small>
             </div>
+            <button type="button" onClick={() => onOpenPassport(machine)}>
+              View passport
+            </button>
             <button type="button" onClick={() => beginEdit(machine)}>Edit</button>
             {isAdmin && (
               <button type="button" onClick={() => deleteMachine(machine)}>Archive</button>
