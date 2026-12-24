@@ -215,7 +215,10 @@ export default function MachinePassportPage({
                           <time dateTime={log.recorded_on}>
                             {formatDate(log.recorded_on)}
                           </time>
-                          <h3>{{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[log.record_type] ?? readable(log.record_type)}</h3>
+                          <h3>
+                            {{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[log.record_type] ?? readable(log.record_type)}
+                            {log.record_number ? ` #${log.record_number}` : ""}
+                          </h3>
                         </div>
                         <span className="passport-chip">
                           {log.record_type === "problem"
@@ -238,7 +241,7 @@ export default function MachinePassportPage({
                       {log.record_type === "repair" && (
                         <p className="linked-record">
                           {log.related_problem_id
-                            ? "This repair solution closed the reported problem."
+                            ? `This repair solution${log.record_number ? ` #${log.record_number}` : ""} closed the reported problem.`
                             : "Preventive maintenance work — no reported problem linked."}
                         </p>
                       )}
