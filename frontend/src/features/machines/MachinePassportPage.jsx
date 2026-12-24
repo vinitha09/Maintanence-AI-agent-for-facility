@@ -27,6 +27,8 @@ export default function MachinePassportPage({
   locationName,
   canUseAi,
   onBack,
+  onAddLog,
+  onOpenManuals,
   onAskMachine,
 }) {
   const [logs, setLogs] = useState([]);
@@ -136,8 +138,14 @@ export default function MachinePassportPage({
           <p className="passport-code">{machine.machine_code}</p>
           <p className="page-description">
             {machine.description ||
-              "One structured record for this machine: identity, manuals, and complete maintenance history."}
+              "Identity, manuals, and complete maintenance history for this machine."}
           </p>
+          <div className="passport-actions">
+            <button type="button" className="primary-button" onClick={onAddLog}>
+              Add log
+            </button>
+            <button type="button" onClick={onOpenManuals}>Manuals</button>
+          </div>
         </div>
         <span className={`passport-status status-${String(machine.status).toLowerCase()}`}>
           {readable(machine.status)}
@@ -180,7 +188,7 @@ export default function MachinePassportPage({
           <section className="content-card passport-section">
             <div className="passport-section-heading">
               <div>
-                <p className="eyebrow">COMPLETE HISTORY</p>
+
                 <h2>Maintenance timeline</h2>
               </div>
               <span>{logs.length} records</span>
@@ -212,20 +220,19 @@ export default function MachinePassportPage({
                         </span>
                       </div>
                       <p>{log.description}</p>
-                      {log.symptoms && (
-                        <p>
-                          <strong>Symptoms:</strong> {log.symptoms}
-                        </p>
-                      )}
-                      {log.repair_actions && (
-                        <p>
-                          <strong>Work done:</strong> {log.repair_actions}
-                        </p>
-                      )}
-                      {log.outcome && (
-                        <p>
-                          <strong>Outcome:</strong> {log.outcome}
-                        </p>
+                      {(log.symptoms || log.repair_actions || log.outcome) && (
+                        <details className="log-more">
+                          <summary>More details</summary>
+                          {log.symptoms && (
+                            <p><strong>Symptoms:</strong> {log.symptoms}</p>
+                          )}
+                          {log.repair_actions && (
+                            <p><strong>Work done:</strong> {log.repair_actions}</p>
+                          )}
+                          {log.outcome && (
+                            <p><strong>Outcome:</strong> {log.outcome}</p>
+                          )}
+                        </details>
                       )}
                     </article>
                   </li>
@@ -237,7 +244,7 @@ export default function MachinePassportPage({
 
         <aside className="passport-side-column">
           <section className="content-card passport-section">
-            <p className="eyebrow">IDENTITY</p>
+
             <h2>Machine details</h2>
             <dl className="passport-details">
               <div>
@@ -266,7 +273,7 @@ export default function MachinePassportPage({
           <section className="content-card passport-section">
             <div className="passport-section-heading">
               <div>
-                <p className="eyebrow">DOCUMENTS</p>
+
                 <h2>Manuals</h2>
               </div>
               <span>{manuals.length}</span>
@@ -307,7 +314,7 @@ export default function MachinePassportPage({
           </section>
 
           <section className="content-card passport-section passport-ask">
-            <p className="eyebrow">ASK AI</p>
+
             <h2>Ask about {machine.machine_code}</h2>
             <p>
               The answer is searched only in this machine&apos;s history and

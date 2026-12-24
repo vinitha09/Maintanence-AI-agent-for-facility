@@ -142,14 +142,13 @@ export default function AdminUsersPage({ currentUser }) {
   }
 
   return (
-    <section className="page-section admin-users-page">
-      <header className="page-header">
+    <section className="page-content admin-users-page">
+      <div className="page-heading">
         <div>
-          <p className="eyebrow">ADMINISTRATION</p>
-          <h1>User Management</h1>
-          <p>Review registrations and manage account access.</p>
+          <h1>User management</h1>
+          <p className="page-description">Review registrations, invitations, and account access.</p>
         </div>
-      </header>
+      </div>
 
       <form className="form-card" onSubmit={inviteAdmin}>
         <h2>Invite an administrator</h2>

@@ -12,6 +12,7 @@ import MaintenanceLogs from "../features/maintenance-logs/MaintenanceLogsPage";
 import AskAIPage from "../features/assistant/AskAIPage";
 import HierarchyPage from "../features/hierarchy/HierarchyPage";
 import { apiFetch, responseError } from "../shared/api";
+import Icon from "../shared/Icon";
 
 function extractMachines(data) {
   const list = Array.isArray(data)
@@ -72,6 +73,39 @@ function App() {
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoError, setDemoError] = useState("");
   const [selectedMachineId, setSelectedMachineId] = useState(null);
+  const [maintenanceLogs, setMaintenanceLogs] = useState([]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [logMachineId, setLogMachineId] = useState("");
+  const [logFormRequest, setLogFormRequest] = useState(0);
+  const [manualMachineId, setManualMachineId] = useState("");
+  const [theme, setTheme] = useState(() => {
+    const saved = window.localStorage.getItem("maintenance-ai-theme");
+    if (saved === "light" || saved === "dark") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("maintenance-ai-theme", theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
+  }
+
+  function goToPage(nextPage) {
+    setError("");
+    setMobileNavOpen(false);
+    setPage(nextPage);
+  }
+
+  function openAddLog(machineId = "") {
+    setLogMachineId(machineId ? String(machineId) : "");
+    setLogFormRequest((value) => value + 1);
+    goToPage("maintenance");
+  }
 
   async function handleDemoLogin() {
     setDemoBusy(true);
@@ -135,6 +169,7 @@ function App() {
           "/facilities",
           "/hierarchy/functional-systems",
           "/hierarchy/physical-locations",
+          "/maintenance-logs",
         ];
         const responses = await Promise.all(paths.map((path) => apiFetch(path)));
         for (const response of responses) {
@@ -142,14 +177,21 @@ function App() {
             throw await responseError(response, "Could not load workspace data.");
           }
         }
-        const [machineData, organizationData, facilityData, systemData, locationData] =
-          await Promise.all(responses.map((response) => response.json()));
+        const [
+          machineData,
+          organizationData,
+          facilityData,
+          systemData,
+          locationData,
+          logData,
+        ] = await Promise.all(responses.map((response) => response.json()));
         if (!active) return;
         setMachines(extractMachines(machineData));
         setOrganizations(organizationData);
         setFacilities(facilityData);
         setSystems(systemData);
         setLocations(locationData);
+        setMaintenanceLogs(Array.isArray(logData) ? logData : []);
       } catch (err) {
         if (active) setError(err.message || "Could not connect to the backend.");
       } finally {
@@ -174,6 +216,7 @@ function App() {
       setUser(null);
       setPage("dashboard");
       setMachines([]);
+      setMaintenanceLogs([]);
     }
   }
 
@@ -319,8 +362,9 @@ function App() {
 
     setScopeType("machine");
     setScopeId(String(normalizedMachine.id));
+    setSelectedMachineId(normalizedMachine.id);
     setError("");
-    setPage("dashboard");
+    setPage("passport");
   }
 
   function handleMachineChanged(machine) {
@@ -347,12 +391,16 @@ function App() {
         onDemo={handleDemoLogin}
         demoBusy={demoBusy}
         demoError={demoError}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
     );
   }
   if (!user) {
     return (
       <AuthPage
+        theme={theme}
+        onToggleTheme={toggleTheme}
         notice={error}
         onAuthenticated={(authenticatedUser) => {
           setError("");
@@ -362,83 +410,125 @@ function App() {
     );
   }
 
-  const technicianNavigation = [
-    { id: "dashboard", icon: "▦", label: "Dashboard" },
-    { id: "machines", icon: "⚙", label: "Machines" },
-    { id: "ask", icon: "✧", label: "Ask AI" },
-    { id: "manuals", icon: "▤", label: "Manuals" },
-    { id: "maintenance", icon: "▣", label: "Maintenance Logs" },
-    { id: "register", icon: "+", label: "Register Machine" },
+  const mainNavigation = [
+    { id: "dashboard", icon: "dashboard", label: "Dashboard" },
+    { id: "machines", icon: "machine", label: "Machines" },
+    { id: "maintenance", icon: "logs", label: "Maintenance Logs" },
+    { id: "ask", icon: "ask", label: "Ask AI" },
+    { id: "manuals", icon: "manual", label: "Manuals" },
   ].filter(
     (item) =>
       user.role === "ADMIN" ||
       user.is_approved ||
       user.is_invited ||
-      !["ask", "register"].includes(item.id)
+      item.id !== "ask"
   );
+  const manageNavigation = [
+    { id: "hierarchy", icon: "structure", label: "Facility structure" },
+    ...(user.role === "ADMIN"
+      ? [{ id: "users", icon: "users", label: "User management" }]
+      : []),
+  ];
   const canUseAiAndRegister =
     user.role === "ADMIN" || user.is_approved || user.is_invited;
   const selectedMachine =
     machines.find((machine) => machine.id === selectedMachineId) ?? null;
+  const openProblems = maintenanceLogs.filter(
+    (log) => log.record_type === "problem" && log.status !== "CLOSED"
+  );
+  const machinesUnderMaintenance = machines.filter(
+    (machine) => machine.status === "MAINTENANCE"
+  );
+  const recentLogs = [...maintenanceLogs]
+    .sort((a, b) => String(b.recorded_on).localeCompare(String(a.recorded_on)))
+    .slice(0, 6);
+  const machineById = (id) => machines.find((machine) => machine.id === id);
 
   return (
     <div className="app">
-      <aside className="sidebar">
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="sidebar-scrim"
+          aria-label="Close navigation"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <aside className={`sidebar ${mobileNavOpen ? "open" : ""}`}>
         <div className="brand">
-          <span className="brand-icon">⚙</span>
+          <span className="brand-icon"><Icon name="wrench" size={17} /></span>
           <div>
             <h2>Maintenance AI</h2>
-            <p>Industrial Intelligence</p>
+            <p>Plant maintenance records</p>
           </div>
         </div>
 
-        <p className="sidebar-section-label">WORKSPACE</p>
-
-        <nav className="sidebar-nav">
-          {technicianNavigation.map((item) => (
+        <p className="sidebar-section-label">Workspace</p>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {mainNavigation.map((item) => (
             <button
               key={item.id}
+              type="button"
               className={`nav-item ${
                 page === item.id ||
-                (page === "passport" && item.id === "machines")
+                (page === "passport" && item.id === "machines") ||
+                (page === "register" && item.id === "machines")
                   ? "active"
                   : ""
               }`}
-              onClick={() => {
-                setError("");
-                setPage(item.id);
-              }}
+              onClick={() => goToPage(item.id)}
             >
-              <span className="nav-icon">{item.icon}</span>
+              <span className="nav-icon"><Icon name={item.icon} /></span>
               {item.label}
             </button>
           ))}
-          <button
-            className={`nav-item ${page === "hierarchy" ? "active" : ""}`}
-            onClick={() => setPage("hierarchy")}
-          >
-            <span className="nav-icon">⌂</span>
-            Organization &amp; Hierarchy
-          </button>
-          {user.role === "ADMIN" && (
+        </nav>
+
+        <p className="sidebar-section-label">Manage</p>
+        <nav className="sidebar-nav" aria-label="Management navigation">
+          {manageNavigation.map((item) => (
             <button
-              className={`nav-item ${page === "users" ? "active" : ""}`}
-              onClick={() => setPage("users")}
+              key={item.id}
+              type="button"
+              className={`nav-item ${page === item.id ? "active" : ""}`}
+              onClick={() => goToPage(item.id)}
             >
-              <span className="nav-icon">♙</span>
-              User Management
+              <span className="nav-icon"><Icon name={item.icon} /></span>
+              {item.label}
             </button>
-          )}
+          ))}
         </nav>
 
         <div className="sidebar-footer">
-          <span className="status-dot" />
-          {user.name}
-          <button type="button" onClick={handleLogout}>Sign out</button>
+          <div className="sidebar-user">
+            <span className="status-dot" />
+            <strong title={user.name}>{user.name}</strong>
+          </div>
+          <div className="sidebar-footer-actions">
+            <button type="button" className="theme-toggle" onClick={toggleTheme}>
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+              {theme === "dark" ? "Light" : "Dark"}
+            </button>
+            <button type="button" onClick={handleLogout}>Sign out</button>
+          </div>
         </div>
       </aside>
 
       <main className="main">
+        <header className="mobile-topbar">
+          <div className="mobile-brand">
+            <span className="brand-icon"><Icon name="wrench" size={16} /></span>
+            Maintenance AI
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Open navigation"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Icon name="menu" />
+          </button>
+        </header>
         {!canUseAiAndRegister && (
           <div className="approval-notice" role="status">
             Your account is awaiting administrator approval. You can view and
@@ -446,15 +536,8 @@ function App() {
             be available after approval.
           </div>
         )}
-        <header className="topbar">
-          <div>
-            <p className="eyebrow">INDUSTRIAL MAINTENANCE PLATFORM</p>
-            {page === "dashboard" && <h1>Dashboard</h1>}
-          </div>
-        </header>
         {page === "ask" && canUseAiAndRegister && (
           <AskAIPage
-            onBack={() => setPage("dashboard")}
             question={question}
             setQuestion={setQuestion}
             answer={answer}
@@ -480,6 +563,7 @@ function App() {
             facilities={facilities}
             systems={systems}
             locations={locations}
+            logs={maintenanceLogs}
             isAdmin={user.role === "ADMIN"}
             canRegister={canUseAiAndRegister}
             onRegister={() => setPage("register")}
@@ -511,6 +595,11 @@ function App() {
             }
             canUseAi={canUseAiAndRegister}
             onBack={() => setPage("machines")}
+            onAddLog={() => openAddLog(selectedMachine.id)}
+            onOpenManuals={() => {
+              setManualMachineId(String(selectedMachine.id));
+              goToPage("manuals");
+            }}
             onAskMachine={(passportQuestion) => {
               setQuestion(passportQuestion);
               setScopeType("machine");
@@ -536,29 +625,30 @@ function App() {
         )}
         {page === "manuals" && (
           <ManualsPage
-            onBack={() => setPage("dashboard")}
+            key={manualMachineId || "all-manuals"}
             machines={machines}
+            initialMachineId={manualMachineId}
             loadingMachines={machinesLoading}
             isAdmin={user.role === "ADMIN"}
           />
         )}
         {page === "maintenance" && (
           <MaintenanceLogs
+            key={`${logFormRequest}-${logMachineId}`}
             machines={machines}
             facilities={facilities}
             systems={systems}
             locations={locations}
             machinesLoading={machinesLoading}
             isAdmin={user.role === "ADMIN"}
-            onBack={() => setPage("dashboard")}
-            onRegister={
-              canUseAiAndRegister ? () => setPage("register") : undefined
-            }
+            initialMachineId={logMachineId}
+            openFormRequest={logFormRequest}
+            onLogsChanged={setMaintenanceLogs}
           />
         )}
         {page === "register" && canUseAiAndRegister && (
           <RegisterMachine
-            onCancel={() => setPage("dashboard")}
+            onCancel={() => setPage("machines")}
             onRegistered={handleRegistered}
             facilities={facilities}
             systems={systems}
@@ -573,7 +663,6 @@ function App() {
             systems={systems}
             locations={locations}
             isAdmin={user.role === "ADMIN"}
-            onBack={() => setPage("dashboard")}
             onChanged={() => setWorkspaceVersion((version) => version + 1)}
           />
         )}
@@ -581,84 +670,128 @@ function App() {
           <AdminUsersPage currentUser={user} />
         )}
         {page === "dashboard" && (
-          <>
-            <section className="dashboard-welcome">
+          <section className="page-content">
+            <div className="dashboard-header">
               <div>
-                <p className="eyebrow">MAINTENANCE OVERVIEW</p>
-                <h2>Keep your machines running.</h2>
-                <p>
-                  Monitor equipment, track maintenance activity, and
-                  use AI to investigate machine problems.
-                </p>
+                <h1>Dashboard</h1>
+                <p>Machine status, open problems, and recent maintenance work.</p>
               </div>
-              <div className="welcome-symbol">⚙</div>
+              <div className="quick-actions">
+                {canUseAiAndRegister && (
+                  <>
+                    <button type="button" className="primary-button" onClick={() => goToPage("ask")}>
+                      Ask AI
+                    </button>
+                    <button type="button" onClick={() => openAddLog()}>
+                      Add log
+                    </button>
+                    <button type="button" onClick={() => goToPage("register")}>
+                      Register machine
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <section className="dashboard-stats" aria-label="Maintenance summary">
+              <article className="dashboard-stat">
+                <p className="stat-label">Machines</p>
+                <p className="stat-value">{machinesLoading ? "…" : machines.length}</p>
+                <span className="stat-note">Registered equipment</span>
+              </article>
+              <article className="dashboard-stat">
+                <p className="stat-label">Under maintenance</p>
+                <p className="stat-value">{machinesLoading ? "…" : machinesUnderMaintenance.length}</p>
+                <span className="stat-note">Current machine status</span>
+              </article>
+              <article className="dashboard-stat">
+                <p className="stat-label">Open problems</p>
+                <p className="stat-value">{machinesLoading ? "…" : openProblems.length}</p>
+                <span className="stat-note">Reported and not closed</span>
+              </article>
+              <article className="dashboard-stat">
+                <p className="stat-label">Maintenance records</p>
+                <p className="stat-value">{machinesLoading ? "…" : maintenanceLogs.length}</p>
+                <span className="stat-note">Daily, problem, and repair logs</span>
+              </article>
             </section>
 
-            <section className="dashboard-stats">
-              <article className="dashboard-stat">
-                <div className="stat-icon machines-icon">▦</div>
-                <p>Total Machines</p>
-                <h2>{machinesLoading ? "…" : machines.length}</h2>
-                <span>Registered equipment</span>
-              </article>
-
-              <article className="dashboard-stat">
-                <div className="stat-icon tickets-icon">!</div>
-                <p>Open Tickets</p>
-                <h2>—</h2>
-                <span>Connect incident records</span>
-              </article>
-
-              <article className="dashboard-stat">
-                <div className="stat-icon repair-icon">⚒</div>
-                <p>Under Maintenance</p>
-                <h2>—</h2>
-                <span>Connect maintenance records</span>
-              </article>
-
-              <article className="dashboard-stat">
-                <div className="stat-icon resolved-icon">✓</div>
-                <p>Resolved Tickets</p>
-                <h2>—</h2>
-                <span>Connect repair history</span>
-              </article>
-            </section>
-
-            <section className="dashboard-content-grid">
-              <article className="dashboard-panel activity-panel">
+            <div className="dashboard-grid">
+              <article className="dashboard-panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>Recent Maintenance Activity</h2>
-                    <p>Your maintenance records will appear here.</p>
+                    <h2>Recent activity</h2>
+                    <p>Latest records across all machines.</p>
                   </div>
-                  <span className="panel-heading-icon">◷</span>
+                  <button type="button" onClick={() => goToPage("maintenance")}>View logs</button>
                 </div>
-
-                <div className="activity-empty">
-                  <span className="empty-icon">▤</span>
-                  <h3>No activity to display yet</h3>
-                  <p>
-                    Daily logs, reported problems, and repairs will
-                    appear here once records are connected.
-                  </p>
-                  <button
-                    className="secondary-button"
-                    onClick={() => setPage("maintenance")}
-                  >
-                    Open Maintenance Logs
-                  </button>
-                </div>
+                {recentLogs.length === 0 ? (
+                  <div className="empty-state">
+                    No maintenance records yet. Add the first daily log, problem, or repair.
+                  </div>
+                ) : (
+                  <div className="activity-list">
+                    {recentLogs.map((log) => {
+                      const machine = machineById(log.machine_id);
+                      return (
+                        <button
+                          type="button"
+                          className="activity-row"
+                          key={log.id}
+                          onClick={() => {
+                            if (!machine) return;
+                            setSelectedMachineId(machine.id);
+                            goToPage("passport");
+                          }}
+                        >
+                          <time>{log.recorded_on}</time>
+                          <span>
+                            <strong>{machine?.machine_name ?? "Machine"} · {log.record_type}</strong>
+                            <span>{log.description}</span>
+                          </span>
+                          <span className={`chip ${log.record_type === "problem" && log.status !== "CLOSED" ? "chip-warning" : ""}`}>
+                            {log.record_type === "problem" ? (log.status === "CLOSED" ? "Closed" : "Open") : log.record_type}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </article>
 
-             
-            </section>
-
+              <aside className="dashboard-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Needs attention</h2>
+                    <p>Open problems and machines under maintenance.</p>
+                  </div>
+                </div>
+                {openProblems.length === 0 && machinesUnderMaintenance.length === 0 ? (
+                  <div className="empty-state">Nothing needs attention right now.</div>
+                ) : (
+                  <div className="attention-list">
+                    {openProblems.slice(0, 4).map((log) => (
+                      <div className="attention-item" key={`problem-${log.id}`}>
+                        <strong>{machineById(log.machine_id)?.machine_name ?? "Machine"}</strong>
+                        <p>{log.symptoms || log.description}</p>
+                      </div>
+                    ))}
+                    {machinesUnderMaintenance.slice(0, 4).map((machine) => (
+                      <div className="attention-item" key={`machine-${machine.id}`}>
+                        <strong>{machine.machine_name} · {machine.machine_code}</strong>
+                        <p>Status is under maintenance.</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </aside>
+            </div>
             {error && <p className="error-message">{error}</p>}
-          </>
+          </section>
         )}
 
         <footer className="app-footer">
-          Maintenance AI · Industrial Maintenance Intelligence · Prototype
+          Maintenance AI · Machine history, manuals, and cited AI answers
         </footer>
       </main>
     </div>

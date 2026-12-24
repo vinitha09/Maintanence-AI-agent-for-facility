@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, responseError } from "../shared/api";
+import Icon from "../shared/Icon";
 import "./AuthPage.css";
 
 async function postJson(path, data) {
@@ -14,7 +15,7 @@ async function postJson(path, data) {
   return response.status === 204 ? null : response.json();
 }
 
-export default function AuthPage({ onAuthenticated, notice }) {
+export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme }) {
   const query = new URLSearchParams(window.location.search);
   const queryPage = query.get("auth");
   const tokenFromLink = query.get("token") || "";
@@ -129,8 +130,8 @@ export default function AuthPage({ onAuthenticated, notice }) {
   }
 
   const titles = {
-    login: role === "admin" ? "Administrator sign in" : "User sign in",
-    register: "Create a user account",
+    login: role === "admin" ? "Admin sign in" : "Sign in",
+    register: "Create account",
     forgot: "Reset your password",
     reset: "Choose a new password",
     verify: "Verify your email",
@@ -141,12 +142,20 @@ export default function AuthPage({ onAuthenticated, notice }) {
 
   return (
     <main className="auth-page">
+      <div className="auth-shell">
+        <div className="auth-toolbar">
+          <span className="mono">maintenance-ai</span>
+          <button type="button" className="theme-toggle" onClick={onToggleTheme}>
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+        </div>
       <section className="auth-card">
         <div className="auth-brand">
-          <span aria-hidden="true">⚙</span>
+          <span aria-hidden="true"><Icon name="wrench" size={17} /></span>
           <div>
             <h1>Maintenance AI</h1>
-            <p>Industrial Intelligence</p>
+            <p>Plant maintenance records</p>
           </div>
         </div>
         <h2>{titles[page] || titles.login}</h2>
@@ -165,25 +174,6 @@ export default function AuthPage({ onAuthenticated, notice }) {
             days.
           </p>
         )}
-        {page === "login" && (
-          <div className="auth-role-toggle" aria-label="Account type">
-            <button
-              type="button"
-              className={role === "user" ? "selected" : ""}
-              onClick={() => setRole("user")}
-            >
-              User
-            </button>
-            <button
-              type="button"
-              className={role === "admin" ? "selected" : ""}
-              onClick={() => setRole("admin")}
-            >
-              Admin
-            </button>
-          </div>
-        )}
-
         {needsForm && (
           <form className="auth-form" onSubmit={handleSubmit}>
             {["register", "admin-registration"].includes(page) && (
@@ -269,24 +259,34 @@ export default function AuthPage({ onAuthenticated, notice }) {
 
         {page === "login" && (
           <div className="auth-links">
-            {role === "user" && (
+            {role === "user" ? (
               <>
                 <button type="button" onClick={() => showPage("register")}>
-                  Create an account
+                  Create account
+                </button>
+                <button type="button" onClick={() => showPage("forgot")}>
+                  Forgot password?
                 </button>
                 <button type="button" onClick={() => showPage("user-invitation")}>
-                  Accept a user invitation
+                  Have an invitation?
+                </button>
+                <button type="button" onClick={() => setRole("admin")}>
+                  Admin sign in
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => showPage("admin-registration")}>
+                  Admin invitation
+                </button>
+                <button type="button" onClick={() => showPage("forgot")}>
+                  Forgot password?
+                </button>
+                <button type="button" onClick={() => setRole("user")}>
+                  User sign in
                 </button>
               </>
             )}
-            {role === "admin" && (
-              <button type="button" onClick={() => showPage("admin-registration")}>
-                Administrator registration (invitation required)
-              </button>
-            )}
-            <button type="button" onClick={() => showPage("forgot")}>
-              Forgot password?
-            </button>
           </div>
         )}
         {page !== "login" && page !== "verify" && (
@@ -300,6 +300,7 @@ export default function AuthPage({ onAuthenticated, notice }) {
           </button>
         )}
       </section>
+      </div>
     </main>
   );
 }
