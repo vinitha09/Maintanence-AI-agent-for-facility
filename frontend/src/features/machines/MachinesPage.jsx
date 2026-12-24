@@ -181,7 +181,7 @@ export default function MachinesPage({
               </small>
             </div>
             <button type="button" onClick={() => onOpenPassport(machine)}>
-              View passport
+              View details
             </button>
             <button type="button" onClick={() => beginEdit(machine)}>Edit</button>
             {isAdmin && (

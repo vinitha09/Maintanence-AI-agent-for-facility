@@ -70,7 +70,7 @@ export default function MachinePassportPage({
       } catch (requestError) {
         if (active) {
           setError(
-            requestError.message || "Could not load the machine passport."
+            requestError.message || "Could not load the machine details."
           );
         }
       } finally {
@@ -131,7 +131,7 @@ export default function MachinePassportPage({
 
       <div className="passport-hero content-card">
         <div>
-          <p className="eyebrow">MACHINE PASSPORT</p>
+          <p className="eyebrow">MACHINE DETAILS</p>
           <h1>{machine.machine_name}</h1>
           <p className="passport-code">{machine.machine_code}</p>
           <p className="page-description">

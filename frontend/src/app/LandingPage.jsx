@@ -6,7 +6,7 @@ const LIVE_TODAY = [
     text: "Technicians ask about a machine, a functional system, or a whole facility. Hybrid search over maintenance history and manuals, streamed answers with citations.",
   },
   {
-    title: "Machine passport",
+    title: "Machine details",
     text: "Open any machine to see its identity, facility, system, location, manuals, complete maintenance timeline, and an Ask AI box scoped to that machine.",
   },
   {
@@ -23,7 +23,7 @@ const BUILDING_NEXT = [
   "Scan paper logbooks (OCR + human review, original page kept as proof)",
   "Work orders: assign, track, close — closure writes into machine history",
   "Preventive reminders before parts fail, e.g. bearing change due",
-  "QR code on each machine passport for the shop floor",
+  "QR code on each machine to open its details from the shop floor",
   "Audit trail, approvals, and reports for management and auditors",
 ];
 
