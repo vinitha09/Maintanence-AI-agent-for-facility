@@ -265,7 +265,7 @@ export default function AskAIPage({
                         }
                       >
                         {source.source_type === "maintenance_log"
-                          ? `${{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[source.record_type] ?? "Maintenance record"} #${source.record_number ?? source.log_id} · ${source.recorded_on}`
+                          ? `${source.machine_code ? `${source.machine_code} · ` : ""}${{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[source.record_type] ?? "Maintenance record"} #${source.record_number ?? source.log_id} · ${source.recorded_on}`
                           : `${source.filename} · page ${source.page_number}`}
                       </li>
                     ))}

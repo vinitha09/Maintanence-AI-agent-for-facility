@@ -69,6 +69,21 @@ class DemoSeedDataTests(unittest.TestCase):
                     self.assertIn((log[0], log[1], related), problems)
         self.assertEqual(len(linked_repairs), 6)
 
+    def test_tracking_numbers_are_machine_wise_by_type(self):
+        from collections import Counter
+
+        counts = Counter(
+            (log[0], log[2]) for log in DEMO_LOGS
+        )
+        # Each machine starts again at #1 for each type. For example,
+        # P-101 and C-201 both have their own Problem #1.
+        self.assertEqual(counts[("P-101", "problem")], 2)
+        self.assertEqual(counts[("C-201", "problem")], 2)
+        self.assertEqual(counts[("P-101", "repair")], 3)
+        self.assertEqual(counts[("C-201", "repair")], 2)
+        self.assertEqual(counts[("P-101", "daily")], 1)
+        self.assertEqual(counts[("C-201", "daily")], 1)
+
     def test_manual_chunks_have_pages_for_citations(self):
         self.assertEqual(len(DEMO_MANUAL_CHUNKS), 9)
         self.assertEqual(len({chunk[1] for chunk in DEMO_MANUAL_CHUNKS}), 8)
