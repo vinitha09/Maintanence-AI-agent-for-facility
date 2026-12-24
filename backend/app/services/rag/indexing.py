@@ -16,14 +16,22 @@ logger = logging.getLogger(__name__)
 
 
 def maintenance_log_text(log: MaintenanceLog) -> str:
+    label = {
+        "daily": "Daily update",
+        "problem": "Problem",
+        "repair": "Repair solution",
+    }.get(log.record_type, log.record_type)
+    tracking = f"{label} #{log.record_number}" if log.record_number else label
     parts = [
+        f"Record: {tracking}",
         f"Record type: {log.record_type}",
         f"Date: {log.recorded_on.isoformat()}",
     ]
     for label, value in (
         ("Symptoms", log.symptoms),
         ("Description", log.description),
-        ("Repair actions", log.repair_actions),
+        ("AI suggested solution", log.ai_suggestion),
+        ("Repair solution steps", log.repair_actions),
         ("Outcome", log.outcome),
     ):
         if value:

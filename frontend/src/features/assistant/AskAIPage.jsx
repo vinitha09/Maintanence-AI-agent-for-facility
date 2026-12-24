@@ -75,7 +75,7 @@ export default function AskAIPage({
       {activeProblem && (
         <section className="problem-solution-banner" aria-label="Reported problem">
           <div>
-            <p className="eyebrow">Reported problem</p>
+            <p className="eyebrow">Reported Problem{activeProblem.record_number ? ` #${activeProblem.record_number}` : ""}</p>
             <h2>
               {activeProblem.machineName}
               {activeProblem.machineCode ? ` · ${activeProblem.machineCode}` : ""}
@@ -265,7 +265,7 @@ export default function AskAIPage({
                         }
                       >
                         {source.source_type === "maintenance_log"
-                          ? `Maintenance record #${source.log_id} · ${{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[source.record_type] ?? source.record_type} · ${source.recorded_on}`
+                          ? `${{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[source.record_type] ?? "Maintenance record"} #${source.record_number ?? source.log_id} · ${source.recorded_on}`
                           : `${source.filename} · page ${source.page_number}`}
                       </li>
                     ))}

@@ -76,6 +76,8 @@ def _ensure_existing_schema(connection) -> None:
             "user_id": "INTEGER",
             "related_problem_id": "INTEGER",
             "ai_suggestion": "TEXT",
+            "facility_id": "INTEGER",
+            "record_number": "INTEGER",
             "is_deleted": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
         "user_invitation": {
@@ -148,6 +150,52 @@ def _ensure_existing_schema(connection) -> None:
                 )
             )
 
+        if "maintenance_log" in tables and "machine" in tables:
+            connection.execute(
+                text(
+                    "UPDATE maintenance_log AS log "
+                    "SET facility_id = machine.facility_id "
+                    "FROM machine "
+                    "WHERE log.machine_id = machine.id "
+                    "AND log.facility_id IS NULL"
+                )
+            )
+            # Give existing records stable human numbers per facility/type.
+            # New records continue from the maximum in the create route.
+            connection.execute(
+                text(
+                    "WITH numbered AS ("
+                    "SELECT id, ROW_NUMBER() OVER ("
+                    "PARTITION BY facility_id, record_type "
+                    "ORDER BY recorded_on, id"
+                    ") AS next_number, "
+                    "COALESCE(MAX(record_number) OVER ("
+                    "PARTITION BY facility_id, record_type"
+                    "), 0) AS current_max "
+                    "FROM maintenance_log "
+                    "WHERE facility_id IS NOT NULL"
+                    ") "
+                    "UPDATE maintenance_log AS log "
+                    "SET record_number = numbered.current_max + numbered.next_number "
+                    "FROM numbered "
+                    "WHERE log.id = numbered.id AND log.record_number IS NULL"
+                )
+            )
+            has_facility_foreign_key = any(
+                constraint.get("referred_table") == "facility"
+                and "facility_id" in (constraint.get("constrained_columns") or [])
+                for constraint in foreign_keys
+            )
+            if "facility" in tables and not has_facility_foreign_key:
+                connection.execute(
+                    text(
+                        "ALTER TABLE maintenance_log "
+                        "ADD CONSTRAINT fk_maintenance_log_facility_id_facility "
+                        "FOREIGN KEY (facility_id) REFERENCES facility (id) "
+                        "ON DELETE SET NULL"
+                    )
+                )
+
         indexes = {
             index["name"]
             for index in inspect(connection).get_indexes("machine")
@@ -176,6 +224,28 @@ def _ensure_existing_schema(connection) -> None:
                 text(
                     "CREATE INDEX ix_maintenance_log_related_problem_id "
                     "ON maintenance_log (related_problem_id)"
+                )
+            )
+        if "ix_maintenance_log_facility_id" not in log_indexes:
+            connection.execute(
+                text(
+                    "CREATE INDEX ix_maintenance_log_facility_id "
+                    "ON maintenance_log (facility_id)"
+                )
+            )
+        if "ix_maintenance_log_record_number" not in log_indexes:
+            connection.execute(
+                text(
+                    "CREATE INDEX ix_maintenance_log_record_number "
+                    "ON maintenance_log (record_number)"
+                )
+            )
+        if "uq_maintenance_log_facility_type_number" not in log_indexes:
+            connection.execute(
+                text(
+                    "CREATE UNIQUE INDEX uq_maintenance_log_facility_type_number "
+                    "ON maintenance_log (facility_id, record_type, record_number) "
+                    "WHERE facility_id IS NOT NULL AND record_number IS NOT NULL"
                 )
             )
         if "ix_maintenance_log_is_deleted" not in log_indexes:

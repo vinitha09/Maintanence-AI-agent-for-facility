@@ -22,6 +22,12 @@ function recordTypeLabel(type) {
   }[type] ?? type;
 }
 
+function recordLabel(log) {
+  return log?.record_number
+    ? `${recordTypeLabel(log.record_type)} #${log.record_number}`
+    : recordTypeLabel(log?.record_type);
+}
+
 function extractMachines(data) {
   const list = Array.isArray(data)
     ? data
@@ -185,7 +191,7 @@ function App() {
       }
       const saved = await response.json();
       setMaintenanceLogs((previous) => [saved, ...previous]);
-      setAskActionStatus("Saved as a Daily update. No tracked problem was created.");
+      setAskActionStatus(`Saved as ${recordLabel(saved)}. No tracked problem was created.`);
     } catch (requestError) {
       setAskActionStatus(requestError.message || "Could not save the Daily update.");
     } finally {
@@ -228,7 +234,7 @@ function App() {
         previous.map((log) => (log.id === saved.id ? saved : log))
       );
       setAskActionStatus(
-        "AI suggestion saved with the problem. It will close only after the actual repair solution is recorded."
+        `AI suggestion saved with ${recordLabel(saved)}. It will close only after the actual repair solution is recorded.`
       );
     } catch (requestError) {
       setAskActionStatus(requestError.message || "Could not save the AI suggestion.");
@@ -887,11 +893,11 @@ function App() {
                         >
                           <time>{log.recorded_on}</time>
                           <span>
-                            <strong>{machine?.machine_name ?? "Machine"} · {recordTypeLabel(log.record_type)}</strong>
+                            <strong>{recordLabel(log)} · {machine?.machine_name ?? "Machine"}</strong>
                             <span>{log.description}</span>
                           </span>
                           <span className={`chip ${log.record_type === "problem" && log.status !== "CLOSED" ? "chip-warning" : ""}`}>
-                            {log.record_type === "problem" ? (log.status === "CLOSED" ? "Problem closed" : "Open problem") : recordTypeLabel(log.record_type)}
+                            {log.record_type === "problem" ? (log.status === "CLOSED" ? "Problem closed" : "Open problem") : recordLabel(log)}
                           </span>
                         </button>
                       );
@@ -913,7 +919,7 @@ function App() {
                   <div className="attention-list">
                     {openProblems.slice(0, 4).map((log) => (
                       <div className="attention-item" key={`problem-${log.id}`}>
-                        <strong>{machineById(log.machine_id)?.machine_name ?? "Machine"}</strong>
+                        <strong>{recordLabel(log)} · {machineById(log.machine_id)?.machine_name ?? "Machine"}</strong>
                         <p>{log.symptoms || log.description}</p>
                         {canUseAiAndRegister && (
                           <button type="button" onClick={() => askAiForProblem(log)}>

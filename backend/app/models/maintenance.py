@@ -241,9 +241,30 @@ class Machine(SQLModel, table=True):
 
 class MaintenanceLog(SQLModel, table=True):
     __tablename__ = "maintenance_log"
+    __table_args__ = (
+        Index(
+            "uq_maintenance_log_facility_type_number",
+            "facility_id",
+            "record_type",
+            "record_number",
+            unique=True,
+            postgresql_where=text(
+                "facility_id IS NOT NULL AND record_number IS NOT NULL"
+            ),
+        ),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     machine_id: int = Field(foreign_key="machine.id", index=True)
+    # Denormalized from the machine so each facility has clean human
+    # tracking numbers: Daily update #1, Problem #1, Repair solution #1.
+    facility_id: int | None = Field(
+        default=None,
+        foreign_key="facility.id",
+        ondelete="SET NULL",
+        index=True,
+    )
+    record_number: int | None = Field(default=None, index=True)
     user_id: int | None = Field(
         default=None,
         foreign_key="app_user.id",

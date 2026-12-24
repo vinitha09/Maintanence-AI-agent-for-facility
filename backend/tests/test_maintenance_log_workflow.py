@@ -2,7 +2,7 @@ import unittest
 
 from pydantic import ValidationError
 
-from backend.app.schemas.facility import MaintenanceLogCreate
+from backend.app.schemas.facility import MaintenanceLogCreate, MaintenanceLogRead
 
 
 class MaintenanceLogWorkflowTests(unittest.TestCase):
@@ -16,6 +16,20 @@ class MaintenanceLogWorkflowTests(unittest.TestCase):
             related_problem_id=10,
         )
         self.assertEqual(record.related_problem_id, 10)
+
+    def test_read_model_exposes_tracking_number(self):
+        record = MaintenanceLogRead(
+            id=99,
+            facility_id=3,
+            record_number=2,
+            machine_id=1,
+            record_type="daily",
+            description="Routine check completed.",
+            status="CLOSED",
+            created_at="2026-12-24T10:00:00Z",
+        )
+        self.assertEqual(record.record_number, 2)
+        self.assertEqual(record.facility_id, 3)
 
     def test_ai_suggestion_belongs_only_to_tracked_problem(self):
         problem = MaintenanceLogCreate(

@@ -14,6 +14,12 @@ function typeLabel(type) {
   return { daily: "Daily update", problem: "Problem", repair: "Repair solution" }[type] ?? type;
 }
 
+function recordLabel(log) {
+  return log?.record_number
+    ? `${typeLabel(log.record_type)} #${log.record_number}`
+    : typeLabel(log?.record_type);
+}
+
 export default function MaintenanceLogsPage({
   machines = [],
   facilities = [],
@@ -131,7 +137,7 @@ export default function MaintenanceLogsPage({
       if (statusFilter && log.status !== statusFilter) return false;
       if (!query) return true;
       const machine = machines.find((item) => item.id === log.machine_id);
-      return [machine?.machine_name, machine?.machine_code, log.description, log.symptoms, log.repair_actions, log.outcome]
+      return [recordLabel(log), log.record_number ? `#${log.record_number}` : "", machine?.machine_name, machine?.machine_code, log.description, log.symptoms, log.ai_suggestion, log.repair_actions, log.outcome]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
@@ -396,7 +402,7 @@ export default function MaintenanceLogsPage({
                   </option>
                   {openProblemsForSelectedMachine.map((problem) => (
                     <option key={problem.id} value={String(problem.id)}>
-                      {problem.recorded_on} · {problem.symptoms || problem.description}
+                      {recordLabel(problem)} · {problem.recorded_on} · {problem.symptoms || problem.description}
                     </option>
                   ))}
                 </select>
@@ -502,7 +508,7 @@ export default function MaintenanceLogsPage({
       {lastReportedProblem && (
         <section className="problem-solution-banner" aria-label="Problem reported">
           <div>
-            <h2>Problem reported for {machineName(lastReportedProblem.machine_id)}</h2>
+            <h2>{recordLabel(lastReportedProblem)} reported for {machineName(lastReportedProblem.machine_id)}</h2>
             <p>
               Next step: ask AI for a solution using this machine&apos;s history
               and manuals. After the work, record the repair solution to close it.
@@ -584,7 +590,7 @@ export default function MaintenanceLogsPage({
             <article className="maintenance-record" key={log.id}>
               {editingLog?.id === log.id ? (
                 <form className="maintenance-edit-form" onSubmit={saveLogEdit}>
-                  <strong>{machineName(log.machine_id)} · {log.recorded_on}</strong>
+                  <strong>{recordLabel(log)} · {machineName(log.machine_id)} · {log.recorded_on}</strong>
                   {log.record_type === "problem" && (
                     <label>
                       Symptoms
@@ -634,7 +640,7 @@ export default function MaintenanceLogsPage({
                 <>
                   <div>
                     <p className="record-meta">
-                      {log.recorded_on} · {typeLabel(log.record_type)}
+                      {recordLabel(log)} · {log.recorded_on}
                       {machineCode(log.machine_id) ? ` · ${machineCode(log.machine_id)}` : ""}
                     </p>
                     <strong>{machineName(log.machine_id)}</strong>
@@ -647,7 +653,7 @@ export default function MaintenanceLogsPage({
                         <p><strong>What is wrong:</strong> {log.description}</p>
                         {repairByProblemId.get(log.id) ? (
                           <p className="linked-record">
-                            <strong>Solved by repair solution on {repairByProblemId.get(log.id).recorded_on}:</strong>{" "}
+                            <strong>Solved by {recordLabel(repairByProblemId.get(log.id))} on {repairByProblemId.get(log.id).recorded_on}:</strong>{" "}
                             {repairByProblemId.get(log.id).outcome}
                           </p>
                         ) : log.status === "CLOSED" ? (
@@ -668,7 +674,7 @@ export default function MaintenanceLogsPage({
                       <>
                         {log.related_problem_id && logById.get(log.related_problem_id) ? (
                           <p className="linked-record">
-                            <strong>Fixes problem reported {logById.get(log.related_problem_id).recorded_on}:</strong>{" "}
+                            <strong>Fixes {recordLabel(logById.get(log.related_problem_id))} reported {logById.get(log.related_problem_id).recorded_on}:</strong>{" "}
                             {logById.get(log.related_problem_id).symptoms ||
                               logById.get(log.related_problem_id).description}
                           </p>
