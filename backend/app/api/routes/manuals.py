@@ -12,7 +12,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import delete, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
@@ -30,6 +30,7 @@ from backend.app.models.maintenance import (
 from backend.app.schemas.facility import MachineManualRead, MachineManualUpdate
 from backend.app.services.rag.chunking import split_text
 from backend.app.services.rag.indexing import index_manual_chunks
+from backend.app.services.sample_manual_pdf import build_sample_manual_pdf
 
 router = APIRouter(
     tags=["machine manuals"],
@@ -227,6 +228,20 @@ def open_manual(
     machine = session.get(Machine, manual.machine_id) if manual else None
     if manual is None or machine is None or machine.is_deleted:
         raise HTTPException(status_code=404, detail="Manual not found.")
+
+    if manual.document_id.startswith("demo-"):
+        chunks = session.exec(
+            select(SearchableChunk)
+            .where(SearchableChunk.manual_id == manual.id)
+            .order_by(SearchableChunk.page_number, SearchableChunk.chunk_index)
+        ).all()
+        return Response(
+            content=build_sample_manual_pdf(manual.filename, list(chunks)),
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'inline; filename="{manual.filename}"'
+            },
+        )
 
     pdf_path = Path(manual.file_path)
     if not pdf_path.is_file():

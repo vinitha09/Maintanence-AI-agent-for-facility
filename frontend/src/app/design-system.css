@@ -117,8 +117,30 @@ input, select, textarea, .dropdown {
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+}
+/* Legacy page CSS used fixed white fields. This higher-specificity rule
+   keeps every form field on the selected light/dark theme. */
+:root[data-theme] input,
+:root[data-theme] select,
+:root[data-theme] textarea {
+  border-color: var(--border-strong);
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+:root[data-theme] select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+:root[data-theme] input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
+  cursor: pointer;
 }
 textarea { line-height: 1.55; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--faint); }
@@ -408,6 +430,20 @@ label { color: var(--text); font-size: 13px; font-weight: 550; }
 .auth-brand h1 { margin: 0; font-size: 17px; }
 .auth-brand p { margin: 1px 0 0; color: var(--faint); font-size: 12px; }
 .auth-card h2 { margin: 0 0 18px; font-size: 21px; }
+.auth-role-toggle {
+  display: flex; gap: 4px; margin: 0 0 18px; padding: 4px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.auth-role-toggle button {
+  flex: 1; min-height: 38px; border: 1px solid transparent;
+  background: transparent; color: var(--muted); font-weight: 650;
+}
+.auth-role-toggle button:hover { background: var(--surface-3); color: var(--text); }
+.auth-role-toggle button.selected {
+  border-color: var(--border); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow);
+}
 .auth-form { display: grid; gap: 14px; }
 .auth-form label { display: grid; gap: 6px; }
 .auth-submit { width: 100%; min-height: 40px; margin-top: 2px; }

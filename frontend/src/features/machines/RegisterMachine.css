@@ -61,14 +61,15 @@
 }
 
 .form-grid input,
-.form-grid select {
+.form-grid select,
+.form-grid textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #dcd9d1;
+  border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background-color: #fff;
-  color: #263445;
+  background-color: var(--surface-2);
+  color: var(--text);
   font-size: 14px;
   font-weight: 400;
 }
@@ -78,9 +79,11 @@
 }
 
 .form-grid input:focus,
-.form-grid select:focus {
-  outline: 2px solid rgb(82 107 131 / 18%);
-  border-color: #71859a;
+.form-grid select:focus,
+.form-grid textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
 }
 
 .full-width {

@@ -23,25 +23,70 @@ from backend.app.models.maintenance import (
 DEMO_ORG_NAME = "Demo Plant (Sample Data)"
 DEMO_FACILITY_NAME = "Demo Facility"
 
-# machine_code -> (name, description, functional system, physical location)
+# machine_code -> (name, description, functional system, physical location, status)
 DEMO_MACHINES = {
     "P-101": (
         "Cooling Water Pump P-101",
         "Centrifugal cooling water pump serving the packaging hall.",
         "Cooling Water System",
         "Utility Room",
+        "ACTIVE",
+    ),
+    "P-102": (
+        "Standby Cooling Water Pump P-102",
+        "Standby centrifugal pump that starts automatically if P-101 trips.",
+        "Cooling Water System",
+        "Utility Room",
+        "ACTIVE",
     ),
     "C-201": (
         "Air Compressor C-201",
         "Screw air compressor supplying instrument air.",
         "Compressed Air System",
         "Utility Room",
+        "ACTIVE",
+    ),
+    "D-202": (
+        "Refrigerated Air Dryer D-202",
+        "Refrigerated dryer removing moisture from instrument air.",
+        "Compressed Air System",
+        "Utility Room",
+        "ACTIVE",
     ),
     "M-301": (
         "Conveyor Drive Motor M-301",
         "Drive motor for packaging conveyor line 1.",
         "Packaging Line 1",
         "Packaging Hall",
+        "MAINTENANCE",
+    ),
+    "S-302": (
+        "Carton Sealer S-302",
+        "Heat sealer for finished cartons on packaging line 1.",
+        "Packaging Line 1",
+        "Packaging Hall",
+        "ACTIVE",
+    ),
+    "B-401": (
+        "Boiler Feed Pump B-401",
+        "Multistage pump feeding treated water to the steam boiler.",
+        "Steam and Boiler System",
+        "Boiler House",
+        "ACTIVE",
+    ),
+    "AHU-601": (
+        "Air Handling Unit AHU-601",
+        "Air handling unit supplying filtered air to the packaging hall.",
+        "HVAC System",
+        "Rooftop Plant Area",
+        "ACTIVE",
+    ),
+    "DG-701": (
+        "Diesel Generator DG-701",
+        "Standby diesel generator for essential plant loads.",
+        "Emergency Power System",
+        "Generator Room",
+        "ACTIVE",
     ),
 }
 
@@ -49,7 +94,7 @@ DEMO_MACHINES = {
 #  repair_actions, outcome, status)
 DEMO_LOGS = [
     (
-        "P-101", date(2024, 3, 14), "BREAKDOWN",
+        "P-101", date(2024, 3, 14), "problem",
         "Abnormal vibration and bearing housing heating up to 82 C.",
         "Pump P-101 stopped by operator due to vibration and heat at the "
         "drive-end bearing.",
@@ -60,7 +105,7 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "P-101", date(2024, 9, 2), "INSPECTION",
+        "P-101", date(2024, 9, 2), "daily",
         "Slight oil darkening observed during monthly inspection.",
         "Monthly inspection of pump P-101. Oil dark but level correct, "
         "no leakage at mechanical seal.",
@@ -70,7 +115,7 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "P-101", date(2025, 6, 2), "BREAKDOWN",
+        "P-101", date(2025, 6, 2), "problem",
         "Vibration increased again, bearing noise, housing temperature 79 C.",
         "Repeat of March 2024 problem on pump P-101: drive-end bearing "
         "worn again after about 15 months.",
@@ -83,7 +128,7 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "P-101", date(2025, 11, 18), "PREVENTIVE",
+        "P-101", date(2025, 11, 18), "repair",
         "No abnormal symptoms. Planned preventive maintenance.",
         "Planned preventive maintenance on pump P-101 as per 12-month "
         "bearing check recommendation.",
@@ -94,7 +139,7 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "C-201", date(2024, 7, 21), "BREAKDOWN",
+        "C-201", date(2024, 7, 21), "problem",
         "Compressor tripped on high discharge temperature (108 C).",
         "Air compressor C-201 tripped during afternoon shift.",
         "Cleaned cooler fins blocked with dust, replaced air filter, "
@@ -104,7 +149,7 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "C-201", date(2025, 4, 9), "PREVENTIVE",
+        "C-201", date(2025, 4, 9), "repair",
         "Running hours reached 4000 since last service.",
         "4000-hour service of compressor C-201.",
         "Changed oil, oil filter, separator element and air filter. "
@@ -113,7 +158,7 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "M-301", date(2024, 12, 5), "BREAKDOWN",
+        "M-301", date(2024, 12, 5), "problem",
         "Conveyor stopped, motor tripped on overload, burning smell.",
         "Packaging conveyor drive motor M-301 tripped repeatedly.",
         "Found gearbox oil very low and chain jammed with packaging "
@@ -124,12 +169,182 @@ DEMO_LOGS = [
         "CLOSED",
     ),
     (
-        "M-301", date(2025, 8, 27), "INSPECTION",
+        "M-301", date(2025, 8, 27), "daily",
         "Motor cooling fan cover damaged, fins dirty.",
         "Inspection of conveyor drive motor M-301 during line stoppage.",
         "Cleaned cooling fins, replaced damaged fan cover, greased "
         "motor bearings.",
         "Motor temperature normal. No further action.",
+        "CLOSED",
+    ),
+    (
+        "P-102", date(2026, 12, 18), "daily",
+        "No abnormal symptoms during standby test.",
+        "Weekly auto-start test of standby pump P-102. Pump started on "
+        "simulated low pressure and ran for 15 minutes.",
+        "Checked suction pressure, discharge pressure, seal leakage, and "
+        "bearing temperature.",
+        "Standby pump healthy and returned to AUTO mode.",
+        "CLOSED",
+    ),
+    (
+        "P-102", date(2025, 10, 6), "repair",
+        "Water dripping from mechanical seal during standby run.",
+        "Mechanical seal leakage found on standby pump P-102.",
+        "Replaced mechanical seal, inspected shaft sleeve, and pressure "
+        "tested the pump casing.",
+        "No leakage after 2 hours running. Standby duty restored.",
+        "CLOSED",
+    ),
+    (
+        "C-201", date(2026, 12, 15), "daily",
+        "Discharge temperature 88 C, slightly higher than normal.",
+        "Daily check of compressor C-201. Oil level correct, no air leaks "
+        "heard, cooler fan running.",
+        "Cleaned cooler inlet screen and recorded running hours.",
+        "Compressor kept in service. Temperature to be watched during "
+        "the next shifts.",
+        "CLOSED",
+    ),
+    (
+        "C-201", date(2026, 12, 20), "problem",
+        "Discharge temperature rising to 96 C during full load.",
+        "Compressor C-201 temperature is increasing again during afternoon "
+        "production. Similar overheating happened in July 2024 when cooler "
+        "fins were blocked.",
+        "",
+        "",
+        "OPEN",
+    ),
+    (
+        "D-202", date(2025, 9, 11), "problem",
+        "Dew point rose to 12 C and water was found in instrument air lines.",
+        "Refrigerated air dryer D-202 not removing moisture correctly.",
+        "Found automatic drain valve stuck closed. Cleaned drain strainer "
+        "and replaced the drain valve.",
+        "Dew point returned to 3 C. No water found at downstream drain points.",
+        "CLOSED",
+    ),
+    (
+        "D-202", date(2026, 12, 12), "daily",
+        "Dew point stable at 2 C.",
+        "Daily check of air dryer D-202. Refrigerant pressure normal and "
+        "automatic drain operating.",
+        "Drained condensate manually and checked inlet and outlet temperatures.",
+        "Dryer operating normally.",
+        "CLOSED",
+    ),
+    (
+        "M-301", date(2026, 12, 10), "daily",
+        "Gearbox oil level near lower mark.",
+        "Weekly check of conveyor drive motor M-301. Chain tension normal, "
+        "motor temperature 61 C.",
+        "Topped up gearbox oil and cleaned oil sight glass.",
+        "Conveyor running normally. Oil level to be checked again next week.",
+        "CLOSED",
+    ),
+    (
+        "M-301", date(2026, 12, 21), "problem",
+        "Gearbox oil leaking from output shaft seal; oil level dropping.",
+        "Conveyor drive M-301 taken out of service because gearbox oil is "
+        "leaking at the output shaft. This follows the low gearbox oil found "
+        "in December 2024.",
+        "",
+        "",
+        "OPEN",
+    ),
+    (
+        "S-302", date(2025, 7, 8), "repair",
+        "Sealing temperature not reaching set point.",
+        "Carton sealer S-302 producing weak seals because heater temperature "
+        "stayed below 130 C.",
+        "Replaced failed heater cartridge and checked thermocouple wiring.",
+        "Temperature stable at 160 C and seal pull test passed.",
+        "CLOSED",
+    ),
+    (
+        "S-302", date(2026, 12, 16), "daily",
+        "Seal quality samples passed.",
+        "Shift check of carton sealer S-302. Temperature controller set to "
+        "160 C, sealing belts clean and tracking correctly.",
+        "Checked 10 sample cartons and cleaned sealing jaws.",
+        "Sealer released for production.",
+        "CLOSED",
+    ),
+    (
+        "S-302", date(2026, 12, 19), "problem",
+        "Sealing temperature fluctuating between 145 C and 175 C.",
+        "Carton sealer S-302 temperature is unstable and some seals are weak. "
+        "Heater cartridge was replaced in July 2025 for low temperature.",
+        "",
+        "",
+        "OPEN",
+    ),
+    (
+        "B-401", date(2024, 6, 25), "problem",
+        "Cavitation noise and fluctuating discharge pressure.",
+        "Boiler feed pump B-401 noisy with pressure fluctuation during boiler "
+        "load increase.",
+        "Found suction strainer blocked with scale and debris. Cleaned "
+        "strainer and checked feed tank level control.",
+        "Noise stopped and discharge pressure stable. Strainer added to "
+        "monthly cleaning list.",
+        "CLOSED",
+    ),
+    (
+        "B-401", date(2025, 2, 17), "repair",
+        "Water leakage from gland packing.",
+        "Boiler feed pump B-401 gland packing leaking more than normal "
+        "drip rate.",
+        "Replaced gland packing rings, checked shaft sleeve, and adjusted "
+        "gland follower evenly.",
+        "Leakage reduced to normal drip rate. Pump returned to service.",
+        "CLOSED",
+    ),
+    (
+        "B-401", date(2026, 12, 14), "daily",
+        "Feed pressure and vibration normal.",
+        "Daily check of boiler feed pump B-401. Suction strainer differential "
+        "pressure normal, bearing temperature 58 C.",
+        "Recorded pressure, motor current, and gland leakage.",
+        "Pump operating normally.",
+        "CLOSED",
+    ),
+    (
+        "AHU-601", date(2025, 5, 20), "repair",
+        "Squealing noise from fan drive and low airflow.",
+        "Air handling unit AHU-601 fan belt slipping during start-up.",
+        "Replaced fan belt set, aligned pulleys, and set belt tension to "
+        "manual specification.",
+        "Airflow restored and squealing stopped.",
+        "CLOSED",
+    ),
+    (
+        "AHU-601", date(2026, 12, 17), "problem",
+        "Filter differential pressure high and packaging hall airflow low.",
+        "AHU-601 filter differential pressure alarm active. Fan belt was "
+        "replaced in May 2025, but filters may now be blocked.",
+        "",
+        "",
+        "OPEN",
+    ),
+    (
+        "DG-701", date(2025, 1, 28), "repair",
+        "Battery charger fault alarm; battery voltage low.",
+        "Diesel generator DG-701 starting battery not charging correctly.",
+        "Replaced battery charger module, load tested batteries, and checked "
+        "charging voltage.",
+        "Battery voltage normal and generator auto-start test passed.",
+        "CLOSED",
+    ),
+    (
+        "DG-701", date(2026, 12, 13), "daily",
+        "Weekly auto-start test completed without alarms.",
+        "Diesel generator DG-701 started automatically, ran on load for "
+        "20 minutes, and stopped normally.",
+        "Checked fuel level, coolant level, oil pressure, battery voltage, "
+        "and charger operation.",
+        "Generator ready for emergency duty.",
         "CLOSED",
     ),
 ]
@@ -167,6 +382,67 @@ DEMO_MANUAL_CHUNKS = [
         "pressure drop exceeds the limit. Service oil, oil filter and "
         "separator element every 4000 running hours.",
     ),
+    (
+        "M-301",
+        "demo-conveyor-m301-manual",
+        "M-301_Conveyor_Drive_Manual.pdf",
+        27,
+        "Gearbox oil and shaft seal: Check gearbox oil level weekly with "
+        "the conveyor stopped. Investigate any oil leak at the output shaft "
+        "seal immediately; running with low oil damages gears and bearings. "
+        "Replace the lip seal if oil continues to drip after cleaning and "
+        "inspect the shaft surface for grooves.",
+    ),
+    (
+        "D-202",
+        "demo-dryer-d202-manual",
+        "D-202_Air_Dryer_Manual.pdf",
+        14,
+        "High dew point troubleshooting: Confirm inlet air temperature and "
+        "flow are within rating, check refrigerant pressure, and verify the "
+        "automatic condensate drain opens. A stuck drain or blocked strainer "
+        "allows water to pass into instrument air lines.",
+    ),
+    (
+        "B-401",
+        "demo-boiler-feed-b401-manual",
+        "B-401_Boiler_Feed_Pump_Manual.pdf",
+        31,
+        "Cavitation: Noise, vibration, and fluctuating discharge pressure "
+        "usually indicate low suction pressure. Check feed tank level, suction "
+        "valve position, and strainer blockage before increasing pump speed. "
+        "Clean the suction strainer monthly in scaling water service.",
+    ),
+    (
+        "S-302",
+        "demo-sealer-s302-manual",
+        "S-302_Carton_Sealer_Manual.pdf",
+        22,
+        "Sealing temperature unstable: Check thermocouple contact and wiring, "
+        "heater cartridge resistance, solid-state relay output, and controller "
+        "tuning. Weak seals occur below the validated temperature range; "
+        "overheating damages film and sealing belts.",
+    ),
+    (
+        "AHU-601",
+        "demo-ahu-601-manual",
+        "AHU-601_Air_Handling_Unit_Manual.pdf",
+        9,
+        "Low airflow: Check filter differential pressure first and replace "
+        "filters at the stated limit. Then inspect fan belt tension, pulley "
+        "alignment, damper position, and coil fouling. Do not run with "
+        "collapsed or bypassed filters.",
+    ),
+    (
+        "DG-701",
+        "demo-generator-dg701-manual",
+        "DG-701_Diesel_Generator_Manual.pdf",
+        12,
+        "Weekly readiness test: Run the generator on load, record oil "
+        "pressure, coolant temperature, battery voltage, charger operation, "
+        "fuel level, and alarms. Investigate low battery voltage before "
+        "returning the set to automatic standby.",
+    ),
 ]
 
 
@@ -200,7 +476,7 @@ def ensure_demo_data(session: Session) -> dict:
     systems = {}
     locations = {}
     machines = {}
-    for code, (name, description, system_name, location_name) in DEMO_MACHINES.items():
+    for code, (name, description, system_name, location_name, status) in DEMO_MACHINES.items():
         if system_name not in systems:
             systems[system_name], _ = _get_or_create(
                 session,
@@ -228,11 +504,19 @@ def ensure_demo_data(session: Session) -> dict:
                 "description": description,
                 "functional_system_id": systems[system_name].id,
                 "physical_location_id": locations[location_name].id,
-                "status": "ACTIVE",
+                "status": status,
             },
             facility_id=facility.id,
             machine_code=code,
         )
+        # Keep the labelled reference plant consistent when new sample
+        # fields are added; this only touches demo machines in Demo Facility.
+        machine.machine_name = name
+        machine.description = description
+        machine.functional_system_id = systems[system_name].id
+        machine.physical_location_id = locations[location_name].id
+        machine.status = status
+        session.add(machine)
         machines[code] = machine
         created["machines"] += int(was_created)
 
@@ -247,6 +531,9 @@ def ensure_demo_data(session: Session) -> dict:
             )
         ).first()
         if existing is not None:
+            if existing.record_type not in {"daily", "problem", "repair"}:
+                existing.record_type = record_type
+                session.add(existing)
             continue
         log = MaintenanceLog(
             machine_id=machine.id,
