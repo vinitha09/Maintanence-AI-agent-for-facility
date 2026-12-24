@@ -1,21 +1,22 @@
 import "./LandingPage.css";
+import Icon from "../shared/Icon";
 
 const LIVE_TODAY = [
   {
     title: "Ask AI with sources",
-    text: "Technicians ask about a machine, a functional system, or a whole facility. Hybrid search over maintenance history and manuals, streamed answers with citations.",
+    text: "Ask about a machine, system, location, or facility. Search uses embeddings plus full-text matching and returns the records and manual pages used.",
   },
   {
     title: "Machine details",
     text: "Open any machine to see its identity, facility, system, location, manuals, complete maintenance timeline, and an Ask AI box scoped to that machine.",
   },
   {
-    title: "Manuals that answer back",
-    text: "Upload PDF manuals once. They are extracted, chunked, embedded, and searchable alongside your maintenance logs.",
+    title: "PDF manual search",
+    text: "Upload a manual for a machine. Pages are extracted, chunked, embedded, and searched with the maintenance logs.",
   },
   {
     title: "Role-based access",
-    text: "Admin and user accounts, email verification, invitations, and approval flow — built for real plants, not just a demo.",
+    text: "Admin and user accounts, email verification, invitations, approval flow, and a one-click demo with sample plant data.",
   },
 ];
 
@@ -29,32 +30,32 @@ const BUILDING_NEXT = [
 
 const STEPS = [
   {
-    title: "Digitize the logbooks",
-    text: "Years of paper records become structured, searchable history — per machine and per functional system.",
+    title: "Record the work",
+    text: "Technicians write daily checks, problems, and repairs against a specific machine instead of only in a paper book.",
   },
   {
-    title: "Technician asks the AI",
-    text: "Past incidents and manual pages are searched instantly. Suggestions come with sources, or the AI honestly escalates to a senior engineer.",
+    title: "Link the manuals",
+    text: "PDF manuals are attached to machines and indexed page by page.",
   },
   {
-    title: "Run the work in one system",
-    text: "Work orders, parts, safety, and history connected — closing a job updates everything at once.",
+    title: "Ask a question",
+    text: "When a fault appears, search past incidents and manual pages for that machine or system.",
   },
   {
-    title: "Prevent the next failure",
-    text: "Reminders based on time, running hours, and failure history, so maintenance happens before breakdown.",
+    title: "Check the sources",
+    text: "The answer cites maintenance logs and manual pages, so an engineer can verify it before acting.",
   },
 ];
 
-export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
+export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError, theme, onToggleTheme }) {
   return (
     <main className="landing">
       <header className="landing-nav">
         <div className="landing-brand">
-          <span className="landing-brand-icon" aria-hidden="true">⚙</span>
+          <span className="landing-brand-icon" aria-hidden="true"><Icon name="wrench" size={17} /></span>
           <div>
             <strong>Maintenance AI</strong>
-            <span>Industrial Intelligence</span>
+            <span>Plant maintenance records</span>
           </div>
         </div>
         <div className="landing-nav-actions">
@@ -66,6 +67,10 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
           >
             GitHub
           </a>
+          <button type="button" className="theme-toggle" onClick={onToggleTheme}>
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
           <button type="button" className="landing-button" onClick={onSignIn}>
             Sign in
           </button>
@@ -73,13 +78,13 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
       </header>
 
       <section className="landing-hero">
-        <p className="landing-eyebrow">CONNECTED MAINTENANCE MEMORY</p>
-        <h1>An AI maintenance engineer that remembers everything your plant ever did.</h1>
+        <div>
+        <p className="landing-eyebrow">For plants with paper logbooks</p>
+        <h1>Maintenance history your team can search.</h1>
         <p className="landing-lead">
-          Many plants still write daily maintenance work in paper logbooks. When a
-          machine fails, engineers search old books for hours. Maintenance AI turns
-          that history into instant, cited answers — and connects it to the daily
-          work, so every job makes the next job faster.
+          Record daily checks, problems, and repairs for each machine. Link its
+          manuals. When a fault repeats, ask what happened before and get an
+          answer with the old logs and manual pages cited.
         </p>
         <div className="landing-cta">
           <button
@@ -94,7 +99,7 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
             Sign in
           </button>
           <a className="landing-link landing-link-large" href="#how-it-works">
-            How it works ↓
+            How it works
           </a>
         </div>
         {demoError && (
@@ -103,12 +108,17 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
           </p>
         )}
         <p className="landing-demo-note">
-          The demo opens a sample plant with machines, maintenance history, and
-          manuals. Try asking: “Pump P-101 is vibrating and heating. What
-          should I check?”
+          Demo data: 3 machines, maintenance history, and sample manuals. No
+          account needed.
         </p>
+        </div>
 
-        <div className="landing-example" aria-label="Example question and answer">
+        <aside className="landing-example" aria-label="Example question and answer">
+          <div className="landing-example-head">
+            <span>machine: P-101</span>
+            <span>sample data</span>
+          </div>
+          <div className="landing-example-body">
           <p className="landing-example-q">
             <span>Technician asks</span>
             “Pump P-101 is vibrating and heating. What should I check?”
@@ -119,7 +129,8 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
             bearing was worn. Check bearing clearance first, then lubrication.
             <em> Sources: maintenance log 2024-03-14, log 2025-06-02, manual p. 42.</em>
           </p>
-        </div>
+          </div>
+        </aside>
       </section>
 
       <section className="landing-section" id="how-it-works">
@@ -127,7 +138,7 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
         <div className="landing-steps">
           {STEPS.map((step, index) => (
             <article key={step.title} className="landing-card">
-              <span className="landing-step-number">{index + 1}</span>
+              <span className="landing-step-number">0{index + 1}</span>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
             </article>
@@ -174,7 +185,7 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError }) {
           scattered spreadsheets.
         </p>
         <button type="button" className="landing-button" onClick={onSignIn}>
-          Sign in to the app
+          Sign in
         </button>
       </footer>
     </main>

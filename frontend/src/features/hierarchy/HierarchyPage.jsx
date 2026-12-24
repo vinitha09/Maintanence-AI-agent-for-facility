@@ -55,7 +55,6 @@ export default function HierarchyPage({
   systems,
   locations,
   isAdmin,
-  onBack,
   onChanged,
 }) {
   const [error, setError] = useState("");
@@ -63,6 +62,7 @@ export default function HierarchyPage({
   const [systemFacilityId, setSystemFacilityId] = useState("");
   const [locationFacilityId, setLocationFacilityId] = useState("");
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(null);
+  const [addType, setAddType] = useState("facility");
 
   async function create(path, payload) {
     setError("");
@@ -145,27 +145,38 @@ export default function HierarchyPage({
 
   return (
     <section className="page-content hierarchy-page">
-      <button className="page-back-button" onClick={onBack}>
-        <span aria-hidden="true">←</span> Back to Dashboard
-      </button>
       <div className="page-heading">
-        <p className="eyebrow">{isAdmin ? "ADMINISTRATION" : "FACILITY STRUCTURE"}</p>
-        <h1>Organization &amp; facility hierarchy</h1>
-        <p className="page-description">
-          {isAdmin
-            ? "Create facilities and organize equipment by function and physical location."
-            : "View facilities and equipment organized by function and physical location."}
-        </p>
+        <div>
+          <h1>Facility structure</h1>
+          <p className="page-description">
+            Organizations, facilities, functional systems, and physical locations.
+            Machines link to one system and one location.
+          </p>
+        </div>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
-      {isAdmin && <div className="hierarchy-grid">
-        <form className="content-card hierarchy-form" onSubmit={submitOrganization}>
-          <h2>Organization</h2>
+      <div className="hierarchy-layout">
+      {isAdmin && (
+        <aside className="content-card hierarchy-add-panel">
+          <h2>Add to structure</h2>
+          <p>Choose what to add. Only the fields for that item are shown.</p>
+          <label>
+            Add
+            <select value={addType} onChange={(event) => setAddType(event.target.value)}>
+              <option value="organization">Organization</option>
+              <option value="facility">Facility</option>
+              <option value="system">Functional system</option>
+              <option value="location">Physical location</option>
+            </select>
+          </label>
+        {addType === "organization" && (
+        <form onSubmit={submitOrganization}>
           <label>Name<input name="name" required maxLength={150} /></label>
-          <button disabled={saving}>Add organization</button>
+          <button className="primary-button" disabled={saving}>Add organization</button>
         </form>
-        <form className="content-card hierarchy-form" onSubmit={submitFacility}>
-          <h2>Facility</h2>
+        )}
+        {addType === "facility" && (
+        <form onSubmit={submitFacility}>
           <label>
             Organization
             <select name="organization_id" required defaultValue="">
@@ -176,10 +187,11 @@ export default function HierarchyPage({
             </select>
           </label>
           <label>Name<input name="name" required maxLength={150} /></label>
-          <button disabled={saving || organizations.length === 0}>Add facility</button>
+          <button className="primary-button" disabled={saving || organizations.length === 0}>Add facility</button>
         </form>
-        <form className="content-card hierarchy-form" onSubmit={submitSystem}>
-          <h2>Functional system</h2>
+        )}
+        {addType === "system" && (
+        <form onSubmit={submitSystem}>
           <label>
             Facility
             <select
@@ -205,10 +217,11 @@ export default function HierarchyPage({
           </label>
           <label>Name<input name="name" required maxLength={150} /></label>
           <label>Description<textarea name="description" rows={2} /></label>
-          <button disabled={saving || facilities.length === 0}>Add system</button>
+          <button className="primary-button" disabled={saving || facilities.length === 0}>Add system</button>
         </form>
-        <form className="content-card hierarchy-form" onSubmit={submitLocation}>
-          <h2>Physical location</h2>
+        )}
+        {addType === "location" && (
+        <form onSubmit={submitLocation}>
           <label>
             Facility
             <select
@@ -242,11 +255,13 @@ export default function HierarchyPage({
             </select>
           </label>
           <label>Name<input name="name" required maxLength={150} /></label>
-          <button disabled={saving || facilities.length === 0}>Add location</button>
+          <button className="primary-button" disabled={saving || facilities.length === 0}>Add location</button>
         </form>
-      </div>}
+        )}
+        </aside>
+      )}
       <section className="content-card hierarchy-overview">
-        <h2>Current structure</h2>
+        <h2>Structure</h2>
         <p>
           {organizations.length} organizations · {facilities.length} facilities
           {" · "}{systems.length} systems · {locations.length} locations
@@ -360,6 +375,7 @@ export default function HierarchyPage({
           </div>
         )}
       </section>
+      </div>
     </section>
   );
 }
