@@ -91,261 +91,298 @@ DEMO_MACHINES = {
 }
 
 # (machine_code, recorded_on, record_type, symptoms, description,
-#  repair_actions, outcome, status)
+#  repair_actions, outcome, status, related_problem_description)
+# Problems contain only symptoms + what is wrong. Repairs contain fault/root
+# cause + work done + result, and link to the problem they closed. Daily logs
+# contain routine observations only.
 DEMO_LOGS = [
     (
-        "P-101", date(2024, 3, 14), "problem",
-        "Abnormal vibration and bearing housing heating up to 82 C.",
-        "Pump P-101 stopped by operator due to vibration and heat at the "
-        "drive-end bearing.",
-        "Inspected bearing: worn and rough. Replaced drive-end bearing "
-        "(6309-2RS), checked shaft alignment, refilled oil to level mark.",
-        "Vibration back to normal (2.1 mm/s), temperature 54 C. Pump "
-        "returned to service after 3 hours downtime.",
-        "CLOSED",
+        'P-101', date(2024, 3, 14), 'problem',
+        'Abnormal vibration and bearing housing heating up to 82 C.',
+        'Pump P-101 stopped by operator due to vibration and heat at the drive-end bearing.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "P-101", date(2024, 9, 2), "daily",
-        "Slight oil darkening observed during monthly inspection.",
-        "Monthly inspection of pump P-101. Oil dark but level correct, "
-        "no leakage at mechanical seal.",
-        "Oil sample sent for analysis. Topped up oil. Recommended oil "
-        "change at next planned shutdown.",
-        "Oil analysis normal. Next inspection in one month.",
-        "CLOSED",
+        'P-101', date(2024, 3, 14), 'repair',
+        None,
+        'Repair completed for the problem reported on 2024-03-14: Pump P-101 stopped by operator due to vibration and heat at the drive-end bearing.',
+        'Inspected bearing: worn and rough. Replaced drive-end bearing (6309-2RS), checked shaft alignment, refilled oil to level mark.',
+        'Vibration back to normal (2.1 mm/s), temperature 54 C. Pump returned to service after 3 hours downtime.',
+        'CLOSED',
+        'Pump P-101 stopped by operator due to vibration and heat at the drive-end bearing.',
     ),
     (
-        "P-101", date(2025, 6, 2), "problem",
-        "Vibration increased again, bearing noise, housing temperature 79 C.",
-        "Repeat of March 2024 problem on pump P-101: drive-end bearing "
-        "worn again after about 15 months.",
-        "Replaced drive-end bearing (6309-2RS). Found oil contaminated "
-        "with water; flushed oil circuit, replaced oil, checked breather "
-        "and seal. Laser alignment done.",
-        "Vibration 1.8 mm/s, temperature 52 C. Root cause recorded as "
-        "water contamination shortening bearing life. Recommend bearing "
-        "check every 12 months and oil analysis every 6 months.",
-        "CLOSED",
+        'P-101', date(2024, 9, 2), 'daily',
+        None,
+        'Monthly inspection of pump P-101. Oil dark but level correct, no leakage at mechanical seal. Observation: Slight oil darkening observed during monthly inspection. Oil sample sent for analysis. Topped up oil. Recommended oil change at next planned shutdown. Oil analysis normal. Next inspection in one month.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "P-101", date(2025, 11, 18), "repair",
-        "No abnormal symptoms. Planned preventive maintenance.",
-        "Planned preventive maintenance on pump P-101 as per 12-month "
-        "bearing check recommendation.",
-        "Bearing condition checked with vibration meter, oil changed, "
-        "coupling guard refitted, foundation bolts torqued.",
-        "Bearing healthy. Next bearing change planned within 12 months "
-        "or earlier if vibration rises above 4.5 mm/s.",
-        "CLOSED",
+        'P-101', date(2025, 6, 2), 'problem',
+        'Vibration increased again, bearing noise, housing temperature 79 C.',
+        'Repeat of March 2024 problem on pump P-101: drive-end bearing worn again after about 15 months.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "C-201", date(2024, 7, 21), "problem",
-        "Compressor tripped on high discharge temperature (108 C).",
-        "Air compressor C-201 tripped during afternoon shift.",
-        "Cleaned cooler fins blocked with dust, replaced air filter, "
-        "checked oil level and thermostatic valve.",
-        "Discharge temperature stable at 86 C. Added cooler cleaning to "
-        "monthly checklist, especially in summer.",
-        "CLOSED",
+        'P-101', date(2025, 6, 2), 'repair',
+        None,
+        'Repair completed for the problem reported on 2025-06-02: Repeat of March 2024 problem on pump P-101: drive-end bearing worn again after about 15 months.',
+        'Replaced drive-end bearing (6309-2RS). Found oil contaminated with water; flushed oil circuit, replaced oil, checked breather and seal. Laser alignment done.',
+        'Vibration 1.8 mm/s, temperature 52 C. Root cause recorded as water contamination shortening bearing life. Recommend bearing check every 12 months and oil analysis every 6 months.',
+        'CLOSED',
+        'Repeat of March 2024 problem on pump P-101: drive-end bearing worn again after about 15 months.',
     ),
     (
-        "C-201", date(2025, 4, 9), "repair",
-        "Running hours reached 4000 since last service.",
-        "4000-hour service of compressor C-201.",
-        "Changed oil, oil filter, separator element and air filter. "
-        "Checked belts and safety valve.",
-        "Compressor running normally. Next service at 8000 hours.",
-        "CLOSED",
+        'P-101', date(2025, 11, 18), 'repair',
+        None,
+        'Planned preventive maintenance on pump P-101 as per 12-month bearing check recommendation.',
+        'Bearing condition checked with vibration meter, oil changed, coupling guard refitted, foundation bolts torqued.',
+        'Bearing healthy. Next bearing change planned within 12 months or earlier if vibration rises above 4.5 mm/s.',
+        'CLOSED',
+        None,
     ),
     (
-        "M-301", date(2024, 12, 5), "problem",
-        "Conveyor stopped, motor tripped on overload, burning smell.",
-        "Packaging conveyor drive motor M-301 tripped repeatedly.",
-        "Found gearbox oil very low and chain jammed with packaging "
-        "material. Cleared jam, refilled gearbox oil, checked motor "
-        "insulation resistance (healthy).",
-        "Conveyor restarted. Added weekly gearbox oil level check to "
-        "operator checklist.",
-        "CLOSED",
+        'C-201', date(2024, 7, 21), 'problem',
+        'Compressor tripped on high discharge temperature (108 C).',
+        'Air compressor C-201 tripped during afternoon shift.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "M-301", date(2025, 8, 27), "daily",
-        "Motor cooling fan cover damaged, fins dirty.",
-        "Inspection of conveyor drive motor M-301 during line stoppage.",
-        "Cleaned cooling fins, replaced damaged fan cover, greased "
-        "motor bearings.",
-        "Motor temperature normal. No further action.",
-        "CLOSED",
+        'C-201', date(2024, 7, 21), 'repair',
+        None,
+        'Repair completed for the problem reported on 2024-07-21: Air compressor C-201 tripped during afternoon shift.',
+        'Cleaned cooler fins blocked with dust, replaced air filter, checked oil level and thermostatic valve.',
+        'Discharge temperature stable at 86 C. Added cooler cleaning to monthly checklist, especially in summer.',
+        'CLOSED',
+        'Air compressor C-201 tripped during afternoon shift.',
     ),
     (
-        "P-102", date(2026, 12, 18), "daily",
-        "No abnormal symptoms during standby test.",
-        "Weekly auto-start test of standby pump P-102. Pump started on "
-        "simulated low pressure and ran for 15 minutes.",
-        "Checked suction pressure, discharge pressure, seal leakage, and "
-        "bearing temperature.",
-        "Standby pump healthy and returned to AUTO mode.",
-        "CLOSED",
+        'C-201', date(2025, 4, 9), 'repair',
+        None,
+        '4000-hour service of compressor C-201.',
+        'Changed oil, oil filter, separator element and air filter. Checked belts and safety valve.',
+        'Compressor running normally. Next service at 8000 hours.',
+        'CLOSED',
+        None,
     ),
     (
-        "P-102", date(2025, 10, 6), "repair",
-        "Water dripping from mechanical seal during standby run.",
-        "Mechanical seal leakage found on standby pump P-102.",
-        "Replaced mechanical seal, inspected shaft sleeve, and pressure "
-        "tested the pump casing.",
-        "No leakage after 2 hours running. Standby duty restored.",
-        "CLOSED",
+        'M-301', date(2024, 12, 5), 'problem',
+        'Conveyor stopped, motor tripped on overload, burning smell.',
+        'Packaging conveyor drive motor M-301 tripped repeatedly.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "C-201", date(2026, 12, 15), "daily",
-        "Discharge temperature 88 C, slightly higher than normal.",
-        "Daily check of compressor C-201. Oil level correct, no air leaks "
-        "heard, cooler fan running.",
-        "Cleaned cooler inlet screen and recorded running hours.",
-        "Compressor kept in service. Temperature to be watched during "
-        "the next shifts.",
-        "CLOSED",
+        'M-301', date(2024, 12, 5), 'repair',
+        None,
+        'Repair completed for the problem reported on 2024-12-05: Packaging conveyor drive motor M-301 tripped repeatedly.',
+        'Found gearbox oil very low and chain jammed with packaging material. Cleared jam, refilled gearbox oil, checked motor insulation resistance (healthy).',
+        'Conveyor restarted. Added weekly gearbox oil level check to operator checklist.',
+        'CLOSED',
+        'Packaging conveyor drive motor M-301 tripped repeatedly.',
     ),
     (
-        "C-201", date(2026, 12, 20), "problem",
-        "Discharge temperature rising to 96 C during full load.",
-        "Compressor C-201 temperature is increasing again during afternoon "
-        "production. Similar overheating happened in July 2024 when cooler "
-        "fins were blocked.",
-        "",
-        "",
-        "OPEN",
+        'M-301', date(2025, 8, 27), 'daily',
+        None,
+        'Inspection of conveyor drive motor M-301 during line stoppage. Observation: Motor cooling fan cover damaged, fins dirty. Cleaned cooling fins, replaced damaged fan cover, greased motor bearings. Motor temperature normal. No further action.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "D-202", date(2025, 9, 11), "problem",
-        "Dew point rose to 12 C and water was found in instrument air lines.",
-        "Refrigerated air dryer D-202 not removing moisture correctly.",
-        "Found automatic drain valve stuck closed. Cleaned drain strainer "
-        "and replaced the drain valve.",
-        "Dew point returned to 3 C. No water found at downstream drain points.",
-        "CLOSED",
+        'P-102', date(2026, 12, 18), 'daily',
+        None,
+        'Weekly auto-start test of standby pump P-102. Pump started on simulated low pressure and ran for 15 minutes. Checked suction pressure, discharge pressure, seal leakage, and bearing temperature. Standby pump healthy and returned to AUTO mode.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "D-202", date(2026, 12, 12), "daily",
-        "Dew point stable at 2 C.",
-        "Daily check of air dryer D-202. Refrigerant pressure normal and "
-        "automatic drain operating.",
-        "Drained condensate manually and checked inlet and outlet temperatures.",
-        "Dryer operating normally.",
-        "CLOSED",
+        'P-102', date(2025, 10, 6), 'repair',
+        None,
+        'Mechanical seal leakage found on standby pump P-102. Symptoms: Water dripping from mechanical seal during standby run.',
+        'Replaced mechanical seal, inspected shaft sleeve, and pressure tested the pump casing.',
+        'No leakage after 2 hours running. Standby duty restored.',
+        'CLOSED',
+        None,
     ),
     (
-        "M-301", date(2026, 12, 10), "daily",
-        "Gearbox oil level near lower mark.",
-        "Weekly check of conveyor drive motor M-301. Chain tension normal, "
-        "motor temperature 61 C.",
-        "Topped up gearbox oil and cleaned oil sight glass.",
-        "Conveyor running normally. Oil level to be checked again next week.",
-        "CLOSED",
+        'C-201', date(2026, 12, 15), 'daily',
+        None,
+        'Daily check of compressor C-201. Oil level correct, no air leaks heard, cooler fan running. Observation: Discharge temperature 88 C, slightly higher than normal. Cleaned cooler inlet screen and recorded running hours. Compressor kept in service. Temperature to be watched during the next shifts.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "M-301", date(2026, 12, 21), "problem",
-        "Gearbox oil leaking from output shaft seal; oil level dropping.",
-        "Conveyor drive M-301 taken out of service because gearbox oil is "
-        "leaking at the output shaft. This follows the low gearbox oil found "
-        "in December 2024.",
-        "",
-        "",
-        "OPEN",
+        'C-201', date(2026, 12, 20), 'problem',
+        'Discharge temperature rising to 96 C during full load.',
+        'Compressor C-201 temperature is increasing again during afternoon production. Similar overheating happened in July 2024 when cooler fins were blocked.',
+        None,
+        None,
+        'OPEN',
+        None,
     ),
     (
-        "S-302", date(2025, 7, 8), "repair",
-        "Sealing temperature not reaching set point.",
-        "Carton sealer S-302 producing weak seals because heater temperature "
-        "stayed below 130 C.",
-        "Replaced failed heater cartridge and checked thermocouple wiring.",
-        "Temperature stable at 160 C and seal pull test passed.",
-        "CLOSED",
+        'D-202', date(2025, 9, 11), 'problem',
+        'Dew point rose to 12 C and water was found in instrument air lines.',
+        'Refrigerated air dryer D-202 not removing moisture correctly.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "S-302", date(2026, 12, 16), "daily",
-        "Seal quality samples passed.",
-        "Shift check of carton sealer S-302. Temperature controller set to "
-        "160 C, sealing belts clean and tracking correctly.",
-        "Checked 10 sample cartons and cleaned sealing jaws.",
-        "Sealer released for production.",
-        "CLOSED",
+        'D-202', date(2025, 9, 11), 'repair',
+        None,
+        'Repair completed for the problem reported on 2025-09-11: Refrigerated air dryer D-202 not removing moisture correctly.',
+        'Found automatic drain valve stuck closed. Cleaned drain strainer and replaced the drain valve.',
+        'Dew point returned to 3 C. No water found at downstream drain points.',
+        'CLOSED',
+        'Refrigerated air dryer D-202 not removing moisture correctly.',
     ),
     (
-        "S-302", date(2026, 12, 19), "problem",
-        "Sealing temperature fluctuating between 145 C and 175 C.",
-        "Carton sealer S-302 temperature is unstable and some seals are weak. "
-        "Heater cartridge was replaced in July 2025 for low temperature.",
-        "",
-        "",
-        "OPEN",
+        'D-202', date(2026, 12, 12), 'daily',
+        None,
+        'Daily check of air dryer D-202. Refrigerant pressure normal and automatic drain operating. Observation: Dew point stable at 2 C. Drained condensate manually and checked inlet and outlet temperatures. Dryer operating normally.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "B-401", date(2024, 6, 25), "problem",
-        "Cavitation noise and fluctuating discharge pressure.",
-        "Boiler feed pump B-401 noisy with pressure fluctuation during boiler "
-        "load increase.",
-        "Found suction strainer blocked with scale and debris. Cleaned "
-        "strainer and checked feed tank level control.",
-        "Noise stopped and discharge pressure stable. Strainer added to "
-        "monthly cleaning list.",
-        "CLOSED",
+        'M-301', date(2026, 12, 10), 'daily',
+        None,
+        'Weekly check of conveyor drive motor M-301. Chain tension normal, motor temperature 61 C. Observation: Gearbox oil level near lower mark. Topped up gearbox oil and cleaned oil sight glass. Conveyor running normally. Oil level to be checked again next week.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "B-401", date(2025, 2, 17), "repair",
-        "Water leakage from gland packing.",
-        "Boiler feed pump B-401 gland packing leaking more than normal "
-        "drip rate.",
-        "Replaced gland packing rings, checked shaft sleeve, and adjusted "
-        "gland follower evenly.",
-        "Leakage reduced to normal drip rate. Pump returned to service.",
-        "CLOSED",
+        'M-301', date(2026, 12, 21), 'problem',
+        'Gearbox oil leaking from output shaft seal; oil level dropping.',
+        'Conveyor drive M-301 taken out of service because gearbox oil is leaking at the output shaft. This follows the low gearbox oil found in December 2024.',
+        None,
+        None,
+        'OPEN',
+        None,
     ),
     (
-        "B-401", date(2026, 12, 14), "daily",
-        "Feed pressure and vibration normal.",
-        "Daily check of boiler feed pump B-401. Suction strainer differential "
-        "pressure normal, bearing temperature 58 C.",
-        "Recorded pressure, motor current, and gland leakage.",
-        "Pump operating normally.",
-        "CLOSED",
+        'S-302', date(2025, 7, 8), 'repair',
+        None,
+        'Carton sealer S-302 producing weak seals because heater temperature stayed below 130 C. Symptoms: Sealing temperature not reaching set point.',
+        'Replaced failed heater cartridge and checked thermocouple wiring.',
+        'Temperature stable at 160 C and seal pull test passed.',
+        'CLOSED',
+        None,
     ),
     (
-        "AHU-601", date(2025, 5, 20), "repair",
-        "Squealing noise from fan drive and low airflow.",
-        "Air handling unit AHU-601 fan belt slipping during start-up.",
-        "Replaced fan belt set, aligned pulleys, and set belt tension to "
-        "manual specification.",
-        "Airflow restored and squealing stopped.",
-        "CLOSED",
+        'S-302', date(2026, 12, 16), 'daily',
+        None,
+        'Shift check of carton sealer S-302. Temperature controller set to 160 C, sealing belts clean and tracking correctly. Observation: Seal quality samples passed. Checked 10 sample cartons and cleaned sealing jaws. Sealer released for production.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "AHU-601", date(2026, 12, 17), "problem",
-        "Filter differential pressure high and packaging hall airflow low.",
-        "AHU-601 filter differential pressure alarm active. Fan belt was "
-        "replaced in May 2025, but filters may now be blocked.",
-        "",
-        "",
-        "OPEN",
+        'S-302', date(2026, 12, 19), 'problem',
+        'Sealing temperature fluctuating between 145 C and 175 C.',
+        'Carton sealer S-302 temperature is unstable and some seals are weak. Heater cartridge was replaced in July 2025 for low temperature.',
+        None,
+        None,
+        'OPEN',
+        None,
     ),
     (
-        "DG-701", date(2025, 1, 28), "repair",
-        "Battery charger fault alarm; battery voltage low.",
-        "Diesel generator DG-701 starting battery not charging correctly.",
-        "Replaced battery charger module, load tested batteries, and checked "
-        "charging voltage.",
-        "Battery voltage normal and generator auto-start test passed.",
-        "CLOSED",
+        'B-401', date(2024, 6, 25), 'problem',
+        'Cavitation noise and fluctuating discharge pressure.',
+        'Boiler feed pump B-401 noisy with pressure fluctuation during boiler load increase.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
     (
-        "DG-701", date(2026, 12, 13), "daily",
-        "Weekly auto-start test completed without alarms.",
-        "Diesel generator DG-701 started automatically, ran on load for "
-        "20 minutes, and stopped normally.",
-        "Checked fuel level, coolant level, oil pressure, battery voltage, "
-        "and charger operation.",
-        "Generator ready for emergency duty.",
-        "CLOSED",
+        'B-401', date(2024, 6, 25), 'repair',
+        None,
+        'Repair completed for the problem reported on 2024-06-25: Boiler feed pump B-401 noisy with pressure fluctuation during boiler load increase.',
+        'Found suction strainer blocked with scale and debris. Cleaned strainer and checked feed tank level control.',
+        'Noise stopped and discharge pressure stable. Strainer added to monthly cleaning list.',
+        'CLOSED',
+        'Boiler feed pump B-401 noisy with pressure fluctuation during boiler load increase.',
+    ),
+    (
+        'B-401', date(2025, 2, 17), 'repair',
+        None,
+        'Boiler feed pump B-401 gland packing leaking more than normal drip rate. Symptoms: Water leakage from gland packing.',
+        'Replaced gland packing rings, checked shaft sleeve, and adjusted gland follower evenly.',
+        'Leakage reduced to normal drip rate. Pump returned to service.',
+        'CLOSED',
+        None,
+    ),
+    (
+        'B-401', date(2026, 12, 14), 'daily',
+        None,
+        'Daily check of boiler feed pump B-401. Suction strainer differential pressure normal, bearing temperature 58 C. Observation: Feed pressure and vibration normal. Recorded pressure, motor current, and gland leakage. Pump operating normally.',
+        None,
+        None,
+        'CLOSED',
+        None,
+    ),
+    (
+        'AHU-601', date(2025, 5, 20), 'repair',
+        None,
+        'Air handling unit AHU-601 fan belt slipping during start-up. Symptoms: Squealing noise from fan drive and low airflow.',
+        'Replaced fan belt set, aligned pulleys, and set belt tension to manual specification.',
+        'Airflow restored and squealing stopped.',
+        'CLOSED',
+        None,
+    ),
+    (
+        'AHU-601', date(2026, 12, 17), 'problem',
+        'Filter differential pressure high and packaging hall airflow low.',
+        'AHU-601 filter differential pressure alarm active. Fan belt was replaced in May 2025, but filters may now be blocked.',
+        None,
+        None,
+        'OPEN',
+        None,
+    ),
+    (
+        'DG-701', date(2025, 1, 28), 'repair',
+        None,
+        'Diesel generator DG-701 starting battery not charging correctly. Symptoms: Battery charger fault alarm; battery voltage low.',
+        'Replaced battery charger module, load tested batteries, and checked charging voltage.',
+        'Battery voltage normal and generator auto-start test passed.',
+        'CLOSED',
+        None,
+    ),
+    (
+        'DG-701', date(2026, 12, 13), 'daily',
+        None,
+        'Diesel generator DG-701 started automatically, ran on load for 20 minutes, and stopped normally. Observation: Weekly auto-start test completed without alarms. Checked fuel level, coolant level, oil pressure, battery voltage, and charger operation. Generator ready for emergency duty.',
+        None,
+        None,
+        'CLOSED',
+        None,
     ),
 ]
 
@@ -521,8 +558,26 @@ def ensure_demo_data(session: Session) -> dict:
         created["machines"] += int(was_created)
 
     new_log_ids = []
-    for code, recorded_on, record_type, symptoms, description, actions, outcome, status in DEMO_LOGS:
+    changed_log_ids = []
+    demo_log_by_key = {}
+    for (
+        code,
+        recorded_on,
+        record_type,
+        symptoms,
+        description,
+        actions,
+        outcome,
+        status,
+        related_problem_description,
+    ) in DEMO_LOGS:
         machine = machines[code]
+        related_problem = None
+        if related_problem_description:
+            related_problem = demo_log_by_key.get(
+                (code, recorded_on, related_problem_description)
+            )
+        related_problem_id = related_problem.id if related_problem else None
         existing = session.exec(
             select(MaintenanceLog).where(
                 MaintenanceLog.machine_id == machine.id,
@@ -531,13 +586,28 @@ def ensure_demo_data(session: Session) -> dict:
             )
         ).first()
         if existing is not None:
-            if existing.record_type not in {"daily", "problem", "repair"}:
-                existing.record_type = record_type
+            # Keep labelled demo records in the clear problem/repair/daily
+            # shape even if they were seeded by an older version.
+            desired = {
+                "record_type": record_type,
+                "symptoms": symptoms,
+                "repair_actions": actions,
+                "outcome": outcome,
+                "status": status,
+                "related_problem_id": related_problem_id,
+            }
+            if any(getattr(existing, field) != value for field, value in desired.items()):
+                for field, value in desired.items():
+                    setattr(existing, field, value)
                 session.add(existing)
+                session.flush()
+                changed_log_ids.append(existing.id)
+            demo_log_by_key[(code, recorded_on, description)] = existing
             continue
         log = MaintenanceLog(
             machine_id=machine.id,
             record_type=record_type,
+            related_problem_id=related_problem_id,
             description=description,
             symptoms=symptoms,
             repair_actions=actions,
@@ -547,6 +617,7 @@ def ensure_demo_data(session: Session) -> dict:
         )
         session.add(log)
         session.flush()
+        demo_log_by_key[(code, recorded_on, description)] = log
         new_log_ids.append(log.id)
         created["logs"] += 1
 
@@ -601,10 +672,11 @@ def ensure_demo_data(session: Session) -> dict:
     # Embeddings are best-effort: full-text retrieval works without them.
     # Imported lazily so importing this module does not load the
     # embedding model or require a database configuration.
-    if new_log_ids:
+    log_ids_to_index = [*new_log_ids, *changed_log_ids]
+    if log_ids_to_index:
         from backend.app.services.rag.indexing import index_maintenance_log
 
-        for log_id in new_log_ids:
+        for log_id in log_ids_to_index:
             index_maintenance_log(log_id)
 
     return created
