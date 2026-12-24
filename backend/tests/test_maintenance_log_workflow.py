@@ -17,6 +17,23 @@ class MaintenanceLogWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(record.related_problem_id, 10)
 
+    def test_ai_suggestion_belongs_only_to_tracked_problem(self):
+        problem = MaintenanceLogCreate(
+            machine_id=1,
+            record_type="problem",
+            description="Compressor temperature rising.",
+            symptoms="Discharge temperature 96 C",
+            ai_suggestion="Clean cooler fins and check the air filter.",
+        )
+        self.assertIn("cooler fins", problem.ai_suggestion)
+        with self.assertRaises(ValidationError):
+            MaintenanceLogCreate(
+                machine_id=1,
+                record_type="daily",
+                description="Routine check completed.",
+                ai_suggestion="AI advice should not be stored here.",
+            )
+
     def test_problem_and_daily_cannot_link_to_problem(self):
         for record_type, extra in (
             ("problem", {"symptoms": "High temperature"}),

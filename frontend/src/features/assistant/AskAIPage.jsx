@@ -32,6 +32,13 @@ export default function AskAIPage({
   setScopeType,
   scopeId,
   setScopeId,
+  activeProblem = null,
+  onRecordRepairSolution,
+  onSaveQuickDailyUpdate,
+  onCreateTrackedProblem,
+  onSaveAiSuggestion,
+  actionStatus = "",
+  actionBusy = false,
 }) {
   const itemsByScope = {
     machine: machines.map((item) => ({
@@ -64,6 +71,29 @@ export default function AskAIPage({
           </p>
         </div>
       </div>
+
+      {activeProblem && (
+        <section className="problem-solution-banner" aria-label="Reported problem">
+          <div>
+            <p className="eyebrow">Reported problem</p>
+            <h2>
+              {activeProblem.machineName}
+              {activeProblem.machineCode ? ` · ${activeProblem.machineCode}` : ""}
+            </h2>
+            <p><strong>Symptoms:</strong> {activeProblem.symptoms || "Not recorded"}</p>
+            <p><strong>What is wrong:</strong> {activeProblem.description}</p>
+            <p>
+              Use the AI suggestion with this machine&apos;s history and manuals,
+              do the work safely, then record the repair solution to close the problem.
+            </p>
+          </div>
+          {onRecordRepairSolution && (
+            <button type="button" onClick={onRecordRepairSolution}>
+              Record repair solution
+            </button>
+          )}
+        </section>
+      )}
 
       <div className="ask-layout">
         <form className="ask-page-card ask-form" onSubmit={onAsk}>
@@ -150,6 +180,78 @@ export default function AskAIPage({
           ) : answer ? (
             <>
               <p className="answer-text">{answer}</p>
+              {!loading && (
+                <div className="solution-next-step">
+                  {activeProblem ? (
+                    <>
+                      <p>
+                        This AI answer is a suggested solution. Save it with the
+                        tracked problem, do the work safely, then record what
+                        actually fixed it. Only the actual repair solution closes
+                        the problem.
+                      </p>
+                      <div className="maintenance-record-actions">
+                        {onSaveAiSuggestion && (
+                          <button
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={onSaveAiSuggestion}
+                          >
+                            Save AI suggestion to problem
+                          </button>
+                        )}
+                        {onRecordRepairSolution && (
+                          <button
+                            type="button"
+                            className="primary-button"
+                            onClick={onRecordRepairSolution}
+                          >
+                            Record repair solution and close problem
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        <strong>Small issue solved?</strong> Save it as a Daily
+                        update; no tracked problem is needed.{" "}
+                        <strong>Not solved, important, repeating, part replaced,
+                        machine stopped, or expert needed?</strong> Create a
+                        tracked problem so the final expert repair solution is saved.
+                      </p>
+                      <div className="maintenance-record-actions">
+                        {onSaveQuickDailyUpdate && (
+                          <button
+                            type="button"
+                            disabled={actionBusy || scopeType !== "machine" || !scopeId}
+                            onClick={onSaveQuickDailyUpdate}
+                          >
+                            Solved with AI — save Daily update
+                          </button>
+                        )}
+                        {onCreateTrackedProblem && (
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={actionBusy}
+                            onClick={onCreateTrackedProblem}
+                          >
+                            Not solved / important — create tracked Problem
+                          </button>
+                        )}
+                      </div>
+                      {(scopeType !== "machine" || !scopeId) && (
+                        <p className="field-help">
+                          To save a Daily update, select one machine first. A tracked
+                          problem can still be created and the machine selected there.
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {actionStatus && <p role="status">{actionStatus}</p>}
+                </div>
+              )}
               {sources.length > 0 && (
                 <>
                   <h3>Sources</h3>
@@ -163,7 +265,7 @@ export default function AskAIPage({
                         }
                       >
                         {source.source_type === "maintenance_log"
-                          ? `Maintenance log #${source.log_id} · ${source.record_type} · ${source.recorded_on}`
+                          ? `Maintenance record #${source.log_id} · ${{ daily: "Daily update", problem: "Problem", repair: "Repair solution" }[source.record_type] ?? source.record_type} · ${source.recorded_on}`
                           : `${source.filename} · page ${source.page_number}`}
                       </li>
                     ))}

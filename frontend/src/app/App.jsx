@@ -14,6 +14,14 @@ import HierarchyPage from "../features/hierarchy/HierarchyPage";
 import { apiFetch, responseError } from "../shared/api";
 import Icon from "../shared/Icon";
 
+function recordTypeLabel(type) {
+  return {
+    daily: "Daily update",
+    problem: "Problem",
+    repair: "Repair solution",
+  }[type] ?? type;
+}
+
 function extractMachines(data) {
   const list = Array.isArray(data)
     ? data
@@ -78,6 +86,11 @@ function App() {
   const [logMachineId, setLogMachineId] = useState("");
   const [logFormRequest, setLogFormRequest] = useState(0);
   const [manualMachineId, setManualMachineId] = useState("");
+  const [activeProblem, setActiveProblem] = useState(null);
+  const [repairProblemForForm, setRepairProblemForForm] = useState(null);
+  const [problemDraftForForm, setProblemDraftForForm] = useState(null);
+  const [askActionStatus, setAskActionStatus] = useState("");
+  const [askActionBusy, setAskActionBusy] = useState(false);
   const [theme, setTheme] = useState(() => {
     const saved = window.localStorage.getItem("maintenance-ai-theme");
     if (saved === "light" || saved === "dark") return saved;
@@ -98,13 +111,130 @@ function App() {
   function goToPage(nextPage) {
     setError("");
     setMobileNavOpen(false);
+    setActiveProblem(null);
+    setRepairProblemForForm(null);
+    setProblemDraftForForm(null);
+    setAskActionStatus("");
     setPage(nextPage);
+  }
+
+  function askAiForProblem(problem) {
+    const machine = machines.find((item) => item.id === problem.machine_id);
+    const machineName = machine?.machine_name ?? "this machine";
+    const machineCode = machine?.machine_code ?? "";
+    const problemForAi = { ...problem, machineName, machineCode };
+    const problemQuestion = [
+      `A problem has been reported for ${machineName}${machineCode ? ` (${machineCode})` : ""}.`,
+      `Symptoms: ${problem.symptoms || "Not recorded."}`,
+      `What is wrong: ${problem.description}`,
+      "Using this machine's maintenance history and manuals, suggest the most likely causes, safe checks to do first, and a step-by-step repair solution. Mention parts that may be needed, what result confirms the problem is solved, and when to stop and escalate instead of repairing.",
+    ].join("\n");
+    setActiveProblem(problemForAi);
+    setRepairProblemForForm(null);
+    setQuestion(problemQuestion);
+    setScopeType("machine");
+    setScopeId(String(problem.machine_id));
+    setMobileNavOpen(false);
+    setPage("ask");
+    handleAsk(
+      { preventDefault() {} },
+      { scopeType: "machine", scopeId: problem.machine_id },
+      problemQuestion
+    );
+  }
+
+  function recordRepairSolutionForActiveProblem() {
+    if (!activeProblem) return;
+    setRepairProblemForForm(activeProblem);
+    setLogMachineId(String(activeProblem.machine_id));
+    setLogFormRequest((value) => value + 1);
+    setMobileNavOpen(false);
+    setPage("maintenance");
   }
 
   function openAddLog(machineId = "") {
     setLogMachineId(machineId ? String(machineId) : "");
     setLogFormRequest((value) => value + 1);
     goToPage("maintenance");
+  }
+
+  async function saveQuickAiDailyUpdate() {
+    if (scopeType !== "machine" || !scopeId || !answer.trim()) return;
+    setAskActionBusy(true);
+    setAskActionStatus("");
+    const description = [
+      `Quick AI help: ${question.trim()}`,
+      "Technician confirmed the small issue was solved with AI guidance. No tracked problem was created.",
+      `AI guidance used: ${answer.trim()}`,
+    ]
+      .join("\n\n")
+      .slice(0, 3900);
+    try {
+      const response = await apiFetch("/maintenance-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          machine_id: Number(scopeId),
+          record_type: "daily",
+          description,
+          recorded_on: new Date().toISOString().slice(0, 10),
+        }),
+      });
+      if (!response.ok) {
+        throw await responseError(response, "Could not save the Daily update.");
+      }
+      const saved = await response.json();
+      setMaintenanceLogs((previous) => [saved, ...previous]);
+      setAskActionStatus("Saved as a Daily update. No tracked problem was created.");
+    } catch (requestError) {
+      setAskActionStatus(requestError.message || "Could not save the Daily update.");
+    } finally {
+      setAskActionBusy(false);
+    }
+  }
+
+  function createTrackedProblemFromAi() {
+    setProblemDraftForForm({
+      machineId: scopeType === "machine" ? scopeId : "",
+      symptoms: question.trim().slice(0, 2000),
+      description: question.trim(),
+      aiSuggestion: answer.trim().slice(0, 8000),
+    });
+    setRepairProblemForForm(null);
+    setLogMachineId(scopeType === "machine" ? String(scopeId) : "");
+    setLogFormRequest((value) => value + 1);
+    setMobileNavOpen(false);
+    setPage("maintenance");
+  }
+
+  async function saveAiSuggestionToProblem() {
+    if (!activeProblem || !answer.trim()) return;
+    setAskActionBusy(true);
+    setAskActionStatus("");
+    try {
+      const response = await apiFetch(`/maintenance-logs/${activeProblem.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ai_suggestion: answer.trim().slice(0, 8000) }),
+      });
+      if (!response.ok) {
+        throw await responseError(response, "Could not save the AI suggestion.");
+      }
+      const saved = await response.json();
+      setActiveProblem((previous) =>
+        previous ? { ...previous, ai_suggestion: saved.ai_suggestion } : previous
+      );
+      setMaintenanceLogs((previous) =>
+        previous.map((log) => (log.id === saved.id ? saved : log))
+      );
+      setAskActionStatus(
+        "AI suggestion saved with the problem. It will close only after the actual repair solution is recorded."
+      );
+    } catch (requestError) {
+      setAskActionStatus(requestError.message || "Could not save the AI suggestion.");
+    } finally {
+      setAskActionBusy(false);
+    }
   }
 
   async function handleDemoLogin() {
@@ -240,6 +370,7 @@ function App() {
 
     setLoading(true);
     setError("");
+    setAskActionStatus("");
     setAnswer("");
     setSources([]);
 
@@ -555,6 +686,13 @@ function App() {
             setScopeType={setScopeType}
             scopeId={scopeId}
             setScopeId={setScopeId}
+            activeProblem={activeProblem}
+            onRecordRepairSolution={recordRepairSolutionForActiveProblem}
+            onSaveQuickDailyUpdate={saveQuickAiDailyUpdate}
+            onCreateTrackedProblem={createTrackedProblemFromAi}
+            onSaveAiSuggestion={saveAiSuggestionToProblem}
+            actionStatus={askActionStatus}
+            actionBusy={askActionBusy}
           />
         )}
         {page === "machines" && (
@@ -634,7 +772,7 @@ function App() {
         )}
         {page === "maintenance" && (
           <MaintenanceLogs
-            key={`${logFormRequest}-${logMachineId}`}
+            key={`${logFormRequest}-${logMachineId}-${repairProblemForForm?.id ?? "none"}-${problemDraftForForm ? "draft" : "nodraft"}`}
             machines={machines}
             facilities={facilities}
             systems={systems}
@@ -643,6 +781,9 @@ function App() {
             isAdmin={user.role === "ADMIN"}
             initialMachineId={logMachineId}
             openFormRequest={logFormRequest}
+            initialRepairProblem={repairProblemForForm}
+            initialProblemDraft={problemDraftForForm}
+            onAskProblem={canUseAiAndRegister ? askAiForProblem : undefined}
             onLogsChanged={setMaintenanceLogs}
           />
         )}
@@ -683,7 +824,7 @@ function App() {
                       Ask AI
                     </button>
                     <button type="button" onClick={() => openAddLog()}>
-                      Add log
+                      Add record
                     </button>
                     <button type="button" onClick={() => goToPage("register")}>
                       Register machine
@@ -712,7 +853,7 @@ function App() {
               <article className="dashboard-stat">
                 <p className="stat-label">Maintenance records</p>
                 <p className="stat-value">{machinesLoading ? "…" : maintenanceLogs.length}</p>
-                <span className="stat-note">Daily, problem, and repair logs</span>
+                <span className="stat-note">Daily updates, problems, and repair solutions</span>
               </article>
             </section>
 
@@ -727,7 +868,7 @@ function App() {
                 </div>
                 {recentLogs.length === 0 ? (
                   <div className="empty-state">
-                    No maintenance records yet. Add the first daily log, problem, or repair.
+                    No maintenance records yet. Add the first daily update, problem, or repair solution.
                   </div>
                 ) : (
                   <div className="activity-list">
@@ -746,11 +887,11 @@ function App() {
                         >
                           <time>{log.recorded_on}</time>
                           <span>
-                            <strong>{machine?.machine_name ?? "Machine"} · {log.record_type}</strong>
+                            <strong>{machine?.machine_name ?? "Machine"} · {recordTypeLabel(log.record_type)}</strong>
                             <span>{log.description}</span>
                           </span>
                           <span className={`chip ${log.record_type === "problem" && log.status !== "CLOSED" ? "chip-warning" : ""}`}>
-                            {log.record_type === "problem" ? (log.status === "CLOSED" ? "Closed" : "Open") : log.record_type}
+                            {log.record_type === "problem" ? (log.status === "CLOSED" ? "Problem closed" : "Open problem") : recordTypeLabel(log.record_type)}
                           </span>
                         </button>
                       );
@@ -774,6 +915,11 @@ function App() {
                       <div className="attention-item" key={`problem-${log.id}`}>
                         <strong>{machineById(log.machine_id)?.machine_name ?? "Machine"}</strong>
                         <p>{log.symptoms || log.description}</p>
+                        {canUseAiAndRegister && (
+                          <button type="button" onClick={() => askAiForProblem(log)}>
+                            Ask AI for solution
+                          </button>
+                        )}
                       </div>
                     ))}
                     {machinesUnderMaintenance.slice(0, 4).map((machine) => (

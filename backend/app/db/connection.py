@@ -75,6 +75,7 @@ def _ensure_existing_schema(connection) -> None:
         "maintenance_log": {
             "user_id": "INTEGER",
             "related_problem_id": "INTEGER",
+            "ai_suggestion": "TEXT",
             "is_deleted": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
         "user_invitation": {
