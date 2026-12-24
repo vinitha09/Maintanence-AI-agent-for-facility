@@ -6,6 +6,7 @@ import LandingPage from "./LandingPage";
 import AdminUsersPage from "./AdminUsersPage";
 import RegisterMachine from "../features/machines/RegisterMachine";
 import MachinesPage from "../features/machines/MachinesPage";
+import MachinePassportPage from "../features/machines/MachinePassportPage";
 import ManualsPage from "../features/manuals/ManualsPage";
 import MaintenanceLogs from "../features/maintenance-logs/MaintenanceLogsPage";
 import AskAIPage from "../features/assistant/AskAIPage";
@@ -70,6 +71,7 @@ function App() {
   );
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoError, setDemoError] = useState("");
+  const [selectedMachineId, setSelectedMachineId] = useState(null);
 
   async function handleDemoLogin() {
     setDemoBusy(true);
@@ -177,11 +179,13 @@ function App() {
 
   async function handleAsk(
     event,
-    requestedScope = { scopeType, scopeId }
+    requestedScope = { scopeType, scopeId },
+    questionOverride
   ) {
     event.preventDefault();
+    const questionToAsk = (questionOverride ?? question).trim();
 
-    if (!question.trim()) {
+    if (!questionToAsk) {
       setError("Please enter a maintenance question.");
       return;
     }
@@ -205,7 +209,7 @@ function App() {
         body: JSON.stringify({
           scope_type: requestedScope.scopeType,
           scope_id: Number(requestedScope.scopeId),
-          question: question.trim(),
+          question: questionToAsk,
           top_k: 3,
         }),
       });
@@ -374,6 +378,8 @@ function App() {
   );
   const canUseAiAndRegister =
     user.role === "ADMIN" || user.is_approved || user.is_invited;
+  const selectedMachine =
+    machines.find((machine) => machine.id === selectedMachineId) ?? null;
 
   return (
     <div className="app">
@@ -393,7 +399,10 @@ function App() {
             <button
               key={item.id}
               className={`nav-item ${
-                page === item.id ? "active" : ""
+                page === item.id ||
+                (page === "passport" && item.id === "machines")
+                  ? "active"
+                  : ""
               }`}
               onClick={() => {
                 setError("");
@@ -475,7 +484,55 @@ function App() {
             canRegister={canUseAiAndRegister}
             onRegister={() => setPage("register")}
             onChanged={handleMachineChanged}
+            onOpenPassport={(machine) => {
+              setError("");
+              setSelectedMachineId(machine.id);
+              setPage("passport");
+            }}
           />
+        )}
+        {page === "passport" && selectedMachine && (
+          <MachinePassportPage
+            machine={selectedMachine}
+            facilityName={
+              facilities.find(
+                (item) => item.id === selectedMachine.facility_id
+              )?.name
+            }
+            systemName={
+              systems.find(
+                (item) => item.id === selectedMachine.functional_system_id
+              )?.name
+            }
+            locationName={
+              locations.find(
+                (item) => item.id === selectedMachine.physical_location_id
+              )?.name
+            }
+            canUseAi={canUseAiAndRegister}
+            onBack={() => setPage("machines")}
+            onAskMachine={(passportQuestion) => {
+              setQuestion(passportQuestion);
+              setScopeType("machine");
+              setScopeId(String(selectedMachine.id));
+              setPage("ask");
+              handleAsk(
+                { preventDefault() {} },
+                { scopeType: "machine", scopeId: selectedMachine.id },
+                passportQuestion
+              );
+            }}
+          />
+        )}
+        {page === "passport" && !selectedMachine && !machinesLoading && (
+          <section className="page-content">
+            <p className="error-message" role="alert">
+              This machine could not be found. It may have been archived.
+            </p>
+            <button type="button" onClick={() => setPage("machines")}>
+              Back to Machines
+            </button>
+          </section>
         )}
         {page === "manuals" && (
           <ManualsPage

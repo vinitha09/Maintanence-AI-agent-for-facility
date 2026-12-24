@@ -6,8 +6,8 @@ const LIVE_TODAY = [
     text: "Technicians ask about a machine, a functional system, or a whole facility. Hybrid search over maintenance history and manuals, streamed answers with citations.",
   },
   {
-    title: "One structured machine record",
-    text: "Organizations, facilities, functional-system and physical-location trees — every machine in one record, viewed two ways, never duplicated.",
+    title: "Machine passport",
+    text: "Open any machine to see its identity, facility, system, location, manuals, complete maintenance timeline, and an Ask AI box scoped to that machine.",
   },
   {
     title: "Manuals that answer back",
@@ -23,7 +23,7 @@ const BUILDING_NEXT = [
   "Scan paper logbooks (OCR + human review, original page kept as proof)",
   "Work orders: assign, track, close — closure writes into machine history",
   "Preventive reminders before parts fail, e.g. bearing change due",
-  "Machine passport with QR code for the shop floor",
+  "QR code on each machine passport for the shop floor",
   "Audit trail, approvals, and reports for management and auditors",
 ];
 
