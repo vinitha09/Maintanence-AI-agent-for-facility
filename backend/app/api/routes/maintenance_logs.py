@@ -144,6 +144,7 @@ def update_maintenance_log(
         "record_type": record.record_type,
         "description": updates.get("description", record.description),
         "symptoms": updates.get("symptoms", record.symptoms),
+        "ai_suggestion": updates.get("ai_suggestion", record.ai_suggestion),
         "repair_actions": updates.get("repair_actions", record.repair_actions),
         "outcome": updates.get("outcome", record.outcome),
         "related_problem_id": updates.get(

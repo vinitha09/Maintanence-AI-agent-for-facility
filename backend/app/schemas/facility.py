@@ -145,6 +145,7 @@ class MaintenanceLogCreate(APIModel):
     record_type: Literal["daily", "problem", "repair"]
     description: str = Field(min_length=1, max_length=4000)
     symptoms: str | None = Field(default=None, max_length=2000)
+    ai_suggestion: str | None = Field(default=None, max_length=8000)
     repair_actions: str | None = Field(default=None, max_length=4000)
     outcome: str | None = Field(default=None, max_length=4000)
     related_problem_id: int | None = Field(default=None, gt=0)
@@ -152,6 +153,10 @@ class MaintenanceLogCreate(APIModel):
 
     @model_validator(mode="after")
     def validate_record_details(self):
+        if self.ai_suggestion is not None and self.record_type != "problem":
+            raise ValueError(
+                "An AI suggestion can only be saved on a tracked problem."
+            )
         if self.related_problem_id is not None and self.record_type != "repair":
             raise ValueError(
                 "Only a repair record can be linked to a reported problem."
@@ -189,6 +194,7 @@ class MaintenanceLogUpdate(APIUpdateModel):
 
     description: str | None = Field(default=None, min_length=1, max_length=4000)
     symptoms: str | None = Field(default=None, max_length=2000)
+    ai_suggestion: str | None = Field(default=None, max_length=8000)
     repair_actions: str | None = Field(default=None, max_length=4000)
     outcome: str | None = Field(default=None, max_length=4000)
     related_problem_id: int | None = Field(default=None, gt=0)

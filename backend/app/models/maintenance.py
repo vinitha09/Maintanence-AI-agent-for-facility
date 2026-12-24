@@ -261,6 +261,9 @@ class MaintenanceLog(SQLModel, table=True):
     )
     description: str = Field(default="")
     symptoms: str | None = None
+    # AI advice attached to a tracked problem. This is not the actual
+    # repair solution; only a linked repair record closes the problem.
+    ai_suggestion: str | None = None
     repair_actions: str | None = None
     outcome: str | None = None
     status: str = Field(default="OPEN", max_length=20, index=True)
