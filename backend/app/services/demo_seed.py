@@ -589,6 +589,7 @@ def ensure_demo_data(session: Session) -> dict:
             # Keep labelled demo records in the clear problem/repair/daily
             # shape even if they were seeded by an older version.
             desired = {
+                "facility_id": facility.id,
                 "record_type": record_type,
                 "symptoms": symptoms,
                 "repair_actions": actions,
@@ -606,6 +607,7 @@ def ensure_demo_data(session: Session) -> dict:
             continue
         log = MaintenanceLog(
             machine_id=machine.id,
+            facility_id=facility.id,
             record_type=record_type,
             related_problem_id=related_problem_id,
             description=description,
@@ -620,6 +622,34 @@ def ensure_demo_data(session: Session) -> dict:
         demo_log_by_key[(code, recorded_on, description)] = log
         new_log_ids.append(log.id)
         created["logs"] += 1
+
+    # Demo tracking numbers should read chronologically:
+    # Daily update #1..#9, Problem #1..#10, Repair solution #1..#13.
+    # This renumbering is limited to the labelled demo facility.
+    demo_logs = session.exec(
+        select(MaintenanceLog)
+        .where(MaintenanceLog.facility_id == facility.id)
+        .order_by(
+            MaintenanceLog.record_type,
+            MaintenanceLog.recorded_on,
+            MaintenanceLog.id,
+        )
+    ).all()
+    counters: dict[str, int] = {}
+    for demo_log in demo_logs:
+        counters[demo_log.record_type] = counters.get(demo_log.record_type, 0) + 1
+        expected_number = counters[demo_log.record_type]
+        if demo_log.record_number != expected_number:
+            # Avoid transient unique-index collisions while renumbering.
+            demo_log.record_number = None
+            session.add(demo_log)
+    session.flush()
+    counters = {}
+    for demo_log in demo_logs:
+        counters[demo_log.record_type] = counters.get(demo_log.record_type, 0) + 1
+        demo_log.record_number = counters[demo_log.record_type]
+        session.add(demo_log)
+    session.flush()
 
     demo_manuals = {}
     for code, document_id, filename, page_number, text in DEMO_MANUAL_CHUNKS:

@@ -34,11 +34,13 @@ def _build_payload(question: str, matches: list[dict]) -> dict:
     context_parts = []
     for match in matches:
         if match["source_type"] == "maintenance_log":
-            source = (
-                f"Maintenance log #{match['log_id']}, "
-                f"{match['record_type']} record, "
-                f"date {match['recorded_on']}"
-            )
+            label = {
+                "daily": "Daily update",
+                "problem": "Problem",
+                "repair": "Repair solution",
+            }.get(match["record_type"], "Maintenance record")
+            number = match.get("record_number") or match["log_id"]
+            source = f"{label} #{number}, date {match['recorded_on']}"
         else:
             source = f"Manual: {match['filename']}, page {match['page_number']}"
         context_parts.append(f"Source: {source}\nContent: {match['text']}")
