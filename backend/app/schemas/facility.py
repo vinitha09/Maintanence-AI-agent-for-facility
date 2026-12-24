@@ -185,6 +185,8 @@ class MaintenanceLogCreate(APIModel):
 
 class MaintenanceLogRead(MaintenanceLogCreate):
     id: int
+    facility_id: int | None = None
+    record_number: int | None = None
     status: str
     created_at: datetime
 

@@ -35,6 +35,7 @@ NO_EVIDENCE_ANSWER = (
 SOURCE_FIELDS = {
     "source_type",
     "log_id",
+    "record_number",
     "record_type",
     "recorded_on",
     "filename",
@@ -105,6 +106,7 @@ def _get_context_matches(
                 {
                     "source_type": "maintenance_log",
                     "log_id": log.id,
+                    "record_number": log.record_number,
                     "record_type": log.record_type,
                     "recorded_on": log.recorded_on.isoformat(),
                     "text": chunk.text,

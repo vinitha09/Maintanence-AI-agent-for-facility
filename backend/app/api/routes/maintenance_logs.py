@@ -1,7 +1,7 @@
 import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from sqlalchemy import delete
+from sqlalchemy import delete, func, text
 from sqlmodel import Session, select
 
 from backend.app.api.dependencies import AdminUser, CurrentUser, get_current_user
@@ -94,8 +94,28 @@ def create_maintenance_log(
         record_type=log_data.record_type,
         related_problem_id=log_data.related_problem_id,
     )
+    # Serialize number assignment per facility/type so two technicians
+    # cannot receive the same Problem # / Daily update # / Repair solution #.
+    if session.bind is not None and session.bind.dialect.name == "postgresql":
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
+            {
+                "lock_key": (
+                    f"maintenance-log-number:{machine.facility_id}:"
+                    f"{log_data.record_type}"
+                )
+            },
+        )
+    current_max = session.exec(
+        select(func.max(MaintenanceLog.record_number)).where(
+            MaintenanceLog.facility_id == machine.facility_id,
+            MaintenanceLog.record_type == log_data.record_type,
+        )
+    ).one()
     record = MaintenanceLog(
         **log_data.model_dump(),
+        facility_id=machine.facility_id,
+        record_number=(current_max or 0) + 1,
         user_id=user.id,
         # Only problems wait for action. Daily checks and completed
         # repairs are finished records.
