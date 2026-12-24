@@ -36,6 +36,7 @@ SOURCE_FIELDS = {
     "source_type",
     "log_id",
     "record_number",
+    "machine_code",
     "record_type",
     "recorded_on",
     "filename",
@@ -107,6 +108,11 @@ def _get_context_matches(
                     "source_type": "maintenance_log",
                     "log_id": log.id,
                     "record_number": log.record_number,
+                    "machine_code": (
+                        session.get(Machine, log.machine_id).machine_code
+                        if session.get(Machine, log.machine_id)
+                        else None
+                    ),
                     "record_type": log.record_type,
                     "recorded_on": log.recorded_on.isoformat(),
                     "text": chunk.text,

@@ -94,21 +94,21 @@ def create_maintenance_log(
         record_type=log_data.record_type,
         related_problem_id=log_data.related_problem_id,
     )
-    # Serialize number assignment per facility/type so two technicians
+    # Serialize number assignment per machine/type so two technicians
     # cannot receive the same Problem # / Daily update # / Repair solution #.
     if session.bind is not None and session.bind.dialect.name == "postgresql":
         session.execute(
             text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
             {
                 "lock_key": (
-                    f"maintenance-log-number:{machine.facility_id}:"
+                    f"maintenance-log-number:{machine.id}:"
                     f"{log_data.record_type}"
                 )
             },
         )
     current_max = session.exec(
         select(func.max(MaintenanceLog.record_number)).where(
-            MaintenanceLog.facility_id == machine.facility_id,
+            MaintenanceLog.machine_id == machine.id,
             MaintenanceLog.record_type == log_data.record_type,
         )
     ).one()
