@@ -251,6 +251,14 @@ class MaintenanceLog(SQLModel, table=True):
         index=True,
     )
     record_type: str = Field(max_length=20, index=True)
+    # A repair may fix one reported problem. Daily logs and problems
+    # never use this link; unlinked repairs are preventive/direct work.
+    related_problem_id: int | None = Field(
+        default=None,
+        foreign_key="maintenance_log.id",
+        ondelete="SET NULL",
+        index=True,
+    )
     description: str = Field(default="")
     symptoms: str | None = None
     repair_actions: str | None = None

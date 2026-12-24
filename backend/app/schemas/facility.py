@@ -147,10 +147,15 @@ class MaintenanceLogCreate(APIModel):
     symptoms: str | None = Field(default=None, max_length=2000)
     repair_actions: str | None = Field(default=None, max_length=4000)
     outcome: str | None = Field(default=None, max_length=4000)
+    related_problem_id: int | None = Field(default=None, gt=0)
     recorded_on: date = Field(default_factory=date.today)
 
     @model_validator(mode="after")
     def validate_record_details(self):
+        if self.related_problem_id is not None and self.record_type != "repair":
+            raise ValueError(
+                "Only a repair record can be linked to a reported problem."
+            )
         required_fields = {
             "daily": {"description": self.description},
             "problem": {"symptoms": self.symptoms, "description": self.description},
@@ -186,6 +191,7 @@ class MaintenanceLogUpdate(APIUpdateModel):
     symptoms: str | None = Field(default=None, max_length=2000)
     repair_actions: str | None = Field(default=None, max_length=4000)
     outcome: str | None = Field(default=None, max_length=4000)
+    related_problem_id: int | None = Field(default=None, gt=0)
     status: Literal["OPEN", "IN_PROGRESS", "CLOSED"] | None = None
 
 

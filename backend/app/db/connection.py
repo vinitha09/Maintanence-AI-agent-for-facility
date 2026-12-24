@@ -74,6 +74,7 @@ def _ensure_existing_schema(connection) -> None:
         },
         "maintenance_log": {
             "user_id": "INTEGER",
+            "related_problem_id": "INTEGER",
             "is_deleted": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
         "user_invitation": {
@@ -131,6 +132,21 @@ def _ensure_existing_schema(connection) -> None:
                 )
             )
 
+        has_problem_foreign_key = any(
+            constraint.get("referred_table") == "maintenance_log"
+            and "related_problem_id" in (constraint.get("constrained_columns") or [])
+            for constraint in foreign_keys
+        )
+        if "maintenance_log" in tables and not has_problem_foreign_key:
+            connection.execute(
+                text(
+                    "ALTER TABLE maintenance_log "
+                    "ADD CONSTRAINT fk_maintenance_log_related_problem_id "
+                    "FOREIGN KEY (related_problem_id) "
+                    "REFERENCES maintenance_log (id) ON DELETE SET NULL"
+                )
+            )
+
         indexes = {
             index["name"]
             for index in inspect(connection).get_indexes("machine")
@@ -152,6 +168,13 @@ def _ensure_existing_schema(connection) -> None:
                 text(
                     "CREATE INDEX ix_maintenance_log_user_id "
                     "ON maintenance_log (user_id)"
+                )
+            )
+        if "ix_maintenance_log_related_problem_id" not in log_indexes:
+            connection.execute(
+                text(
+                    "CREATE INDEX ix_maintenance_log_related_problem_id "
+                    "ON maintenance_log (related_problem_id)"
                 )
             )
         if "ix_maintenance_log_is_deleted" not in log_indexes:
