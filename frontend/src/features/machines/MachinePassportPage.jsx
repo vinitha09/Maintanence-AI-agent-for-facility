@@ -297,11 +297,11 @@ export default function MachinePassportPage({
                         <strong>{manual.filename}</strong>
                         <small>
                           {isDemoManual
-                            ? "Sample manual indexed for AI answers"
+                            ? "Sample manual · generated PDF"
                             : `Uploaded ${formatDate(manual.uploaded_at)}`}
                         </small>
                       </div>
-                      {!isDemoManual && manual.file_url && (
+                      {manual.file_url && (
                         <button type="button" onClick={() => openManual(manual)}>
                           Open PDF
                         </button>

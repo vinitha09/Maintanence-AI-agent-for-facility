@@ -12,9 +12,6 @@ async function fetchUsers() {
 
 export default function AdminUsersPage({ currentUser }) {
   const [users, setUsers] = useState([]);
-  const [email, setEmail] = useState("");
-  const [userEmail, setUserEmail] = useState("");
-  const [sharedInviteCode, setSharedInviteCode] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -65,147 +62,14 @@ export default function AdminUsersPage({ currentUser }) {
     }
   }
 
-  async function inviteAdmin(event) {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    try {
-      const response = await apiFetch("/admin/invitations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      if (!response.ok) {
-        throw await responseError(response, "Could not send this invitation.");
-      }
-      const result = await response.json();
-      setMessage(result.message);
-      setEmail("");
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  }
-
-  async function inviteUser(event) {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    try {
-      const response = await apiFetch("/admin/user-invitations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: userEmail }),
-      });
-      if (!response.ok) {
-        throw await responseError(response, "Could not send this invitation.");
-      }
-      const result = await response.json();
-      setMessage(result.message);
-      setUserEmail("");
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  }
-
-  async function createSharedInviteCode() {
-    setError("");
-    setMessage("");
-    setSharedInviteCode("");
-    try {
-      const response = await apiFetch("/admin/user-invitations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      if (!response.ok) {
-        throw await responseError(response, "Could not generate an invitation code.");
-      }
-      const result = await response.json();
-      setSharedInviteCode(result.code);
-      setMessage(result.message);
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  }
-
-  async function copySharedInviteCode() {
-    if (!navigator.clipboard) {
-      setError("Clipboard access is unavailable. Select and copy the code manually.");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(sharedInviteCode);
-      setMessage("Recruiter code copied.");
-    } catch (requestError) {
-      setError(`Could not copy the recruiter code: ${requestError.message}`);
-    }
-  }
-
   return (
     <section className="page-content admin-users-page">
       <div className="page-heading">
         <div>
           <h1>User management</h1>
-          <p className="page-description">Review registrations, invitations, and account access.</p>
+          <p className="page-description">Review registrations and manage account access.</p>
         </div>
       </div>
-
-      <form className="form-card" onSubmit={inviteAdmin}>
-        <h2>Invite an administrator</h2>
-        <div className="form-row">
-          <label>
-            Administrator email
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <button className="primary-button" type="submit">
-            Send invitation
-          </button>
-        </div>
-      </form>
-
-      <form className="form-card" onSubmit={inviteUser}>
-        <h2>Invite a user</h2>
-        <p>
-          Send an invite to one email address, or generate a shared code that
-          multiple recruiters can use without waiting for approval. Shared
-          codes expire after 7 days.
-        </p>
-        <div className="form-row">
-          <label>
-            User email
-            <input
-              type="email"
-              required
-              value={userEmail}
-              onChange={(event) => setUserEmail(event.target.value)}
-            />
-          </label>
-          <button className="primary-button" type="submit">
-            Send invitation
-          </button>
-        </div>
-        <div className="form-row">
-          <button type="button" onClick={createSharedInviteCode}>
-            Generate shared recruiter code
-          </button>
-        </div>
-        {sharedInviteCode && (
-          <>
-            <label>
-              Shared recruiter code — share privately; reusable for 7 days
-              <input readOnly value={sharedInviteCode} />
-            </label>
-            <button type="button" onClick={copySharedInviteCode}>
-              Copy recruiter code
-            </button>
-          </>
-        )}
-      </form>
 
       {error && <p className="error-message" role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}

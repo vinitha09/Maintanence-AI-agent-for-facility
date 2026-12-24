@@ -20,17 +20,7 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
   const queryPage = query.get("auth");
   const tokenFromLink = query.get("token") || "";
   const [page, setPage] = useState(
-    [
-      "verify",
-      "reset",
-      "admin-invitation",
-      "admin-registration",
-      "user-invitation",
-    ].includes(queryPage)
-      ? queryPage === "admin-invitation"
-        ? "admin-registration"
-        : queryPage
-      : "login"
+    ["verify", "reset"].includes(queryPage) ? queryPage : "login"
   );
   const [role, setRole] = useState(queryPage === "admin" ? "admin" : "user");
   const [name, setName] = useState("");
@@ -108,19 +98,6 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
         const result = await postJson("/auth/reset-password", { token, password });
         setMessage(result.message);
         setPage("login");
-      } else if (page === "admin-registration") {
-        const result = await postJson("/auth/admin-invitations/accept", {
-          token,
-          name,
-          password,
-        });
-        onAuthenticated(result.user);
-      } else if (page === "user-invitation") {
-        const result = await postJson(
-          "/auth/user-invitations/accept",
-          { token, email, name: email.trim().split("@", 1)[0], password }
-        );
-        onAuthenticated(result.user);
       }
     } catch (requestError) {
       setError(requestError.message);
@@ -135,8 +112,6 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
     forgot: "Reset your password",
     reset: "Choose a new password",
     verify: "Verify your email",
-    "admin-registration": "Administrator registration",
-    "user-invitation": "Accept user invitation",
   };
   const needsForm = page !== "verify";
 
@@ -159,24 +134,29 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
           </div>
         </div>
         <h2>{titles[page] || titles.login}</h2>
-        {page === "admin-registration" && (
-          <p className="auth-message">
-            Administrator accounts can only be created with an invitation from
-            an existing administrator.
-          </p>
-        )}
-        {page === "user-invitation" && (
-          <p className="auth-message">
-            Accepting an administrator-issued invitation grants full access to
-            Maintenance AI without separate approval. If you already have a
-            pending account, enter its email and current password. New users
-            should enter a name and choose a password. Codes are valid for 7
-            days.
-          </p>
+        {page === "login" && (
+          <div className="auth-role-toggle" role="group" aria-label="Account type">
+            <button
+              type="button"
+              className={role === "user" ? "selected" : ""}
+              aria-pressed={role === "user"}
+              onClick={() => setRole("user")}
+            >
+              User
+            </button>
+            <button
+              type="button"
+              className={role === "admin" ? "selected" : ""}
+              aria-pressed={role === "admin"}
+              onClick={() => setRole("admin")}
+            >
+              Admin
+            </button>
+          </div>
         )}
         {needsForm && (
           <form className="auth-form" onSubmit={handleSubmit}>
-            {["register", "admin-registration"].includes(page) && (
+            {page === "register" && (
               <label>
                 Name
                 <input
@@ -187,7 +167,7 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
                 />
               </label>
             )}
-            {["login", "register", "forgot", "user-invitation"].includes(page) && (
+            {["login", "register", "forgot"].includes(page) && (
               <label>
                 Email
                 <input
@@ -199,27 +179,18 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
                 />
               </label>
             )}
-            {["reset", "admin-registration", "user-invitation"].includes(page) && (
+            {page === "reset" && (
               <label>
-                {["admin-registration", "user-invitation"].includes(page)
-                  ? page === "user-invitation"
-                    ? "7-character invitation code"
-                    : "Administrator invitation token"
-                  : "Password reset token"}
+                Password reset token
                 <input
                   required
-                  autoCapitalize={page === "user-invitation" ? "characters" : undefined}
-                  maxLength={
-                    page === "user-invitation" && tokenFromLink.length <= 7
-                      ? 7
-                      : 512
-                  }
+                  maxLength={512}
                   value={token}
                   onChange={(event) => setToken(event.target.value)}
                 />
               </label>
             )}
-            {["login", "register", "reset", "admin-registration", "user-invitation"].includes(page) && (
+            {["login", "register", "reset"].includes(page) && (
               <label>
                 Password
                 <input
@@ -240,15 +211,7 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
               </label>
             )}
             <button className="auth-submit" disabled={busy} type="submit">
-              {busy
-                ? "Please wait…"
-                : page === "login"
-                  ? "Sign in"
-                  : page === "admin-registration"
-                    ? "Register administrator account"
-                    : page === "user-invitation"
-                      ? "Accept invitation and continue"
-                    : "Continue"}
+              {busy ? "Please wait…" : page === "login" ? "Sign in" : "Continue"}
             </button>
           </form>
         )}
@@ -259,34 +222,12 @@ export default function AuthPage({ onAuthenticated, notice, theme, onToggleTheme
 
         {page === "login" && (
           <div className="auth-links">
-            {role === "user" ? (
-              <>
-                <button type="button" onClick={() => showPage("register")}>
-                  Create account
-                </button>
-                <button type="button" onClick={() => showPage("forgot")}>
-                  Forgot password?
-                </button>
-                <button type="button" onClick={() => showPage("user-invitation")}>
-                  Have an invitation?
-                </button>
-                <button type="button" onClick={() => setRole("admin")}>
-                  Admin sign in
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" onClick={() => showPage("admin-registration")}>
-                  Admin invitation
-                </button>
-                <button type="button" onClick={() => showPage("forgot")}>
-                  Forgot password?
-                </button>
-                <button type="button" onClick={() => setRole("user")}>
-                  User sign in
-                </button>
-              </>
-            )}
+            <button type="button" onClick={() => showPage("register")}>
+              Create account
+            </button>
+            <button type="button" onClick={() => showPage("forgot")}>
+              Forgot password?
+            </button>
           </div>
         )}
         {page !== "login" && page !== "verify" && (

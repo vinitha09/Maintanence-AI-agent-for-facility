@@ -108,8 +108,8 @@ export default function LandingPage({ onSignIn, onDemo, demoBusy, demoError, the
           </p>
         )}
         <p className="landing-demo-note">
-          Demo data: 3 machines, maintenance history, and sample manuals. No
-          account needed.
+          Demo data: 9 machines, 26 maintenance records, open problems, and
+          8 sample manuals. No account needed.
         </p>
         </div>
 

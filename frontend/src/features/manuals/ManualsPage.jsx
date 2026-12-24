@@ -239,15 +239,13 @@ export default function ManualsPage({
                   <p>
                     {machine ? `${machine.machine_name} · ${machine.machine_code}` : "Unknown machine"}
                     {isDemoManual
-                      ? " · Sample manual indexed for AI"
+                      ? " · Sample manual · generated PDF"
                       : manual.uploaded_at
                         ? ` · Uploaded ${formatDate(manual.uploaded_at)}`
                         : ""}
                   </p>
                 </div>
-                {!isDemoManual && (
-                  <button type="button" onClick={() => openManual(manual)}>Open PDF</button>
-                )}
+                <button type="button" onClick={() => openManual(manual)}>Open PDF</button>
                 {isAdmin && !isDemoManual && (
                   <button type="button" className="danger-button" onClick={() => deleteManual(manual)}>
                     Delete
