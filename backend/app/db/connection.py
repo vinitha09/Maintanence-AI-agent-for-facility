@@ -160,27 +160,58 @@ def _ensure_existing_schema(connection) -> None:
                     "AND log.facility_id IS NULL"
                 )
             )
-            # Give existing records stable human numbers per facility/type.
-            # New records continue from the maximum in the create route.
-            connection.execute(
-                text(
-                    "WITH numbered AS ("
-                    "SELECT id, ROW_NUMBER() OVER ("
-                    "PARTITION BY facility_id, record_type "
-                    "ORDER BY recorded_on, id"
-                    ") AS next_number, "
-                    "COALESCE(MAX(record_number) OVER ("
-                    "PARTITION BY facility_id, record_type"
-                    "), 0) AS current_max "
-                    "FROM maintenance_log "
-                    "WHERE facility_id IS NOT NULL"
-                    ") "
-                    "UPDATE maintenance_log AS log "
-                    "SET record_number = numbered.current_max + numbered.next_number "
-                    "FROM numbered "
-                    "WHERE log.id = numbered.id AND log.record_number IS NULL"
+            # Tracking numbers are machine-wise, separate by type:
+            # P-101 Daily update #1, P-101 Problem #1, C-201 Problem #1.
+            # If the short-lived facility-wise index exists, renumber once
+            # and drop it. Later startups only fill missing numbers, so
+            # existing tracking numbers remain stable.
+            early_log_indexes = {
+                index["name"]
+                for index in inspect(connection).get_indexes("maintenance_log")
+            }
+            if "uq_maintenance_log_facility_type_number" in early_log_indexes:
+                connection.execute(
+                    text(
+                        "UPDATE maintenance_log SET record_number = NULL "
+                        "WHERE record_number IS NOT NULL"
+                    )
                 )
-            )
+                connection.execute(
+                    text(
+                        "WITH numbered AS ("
+                        "SELECT id, ROW_NUMBER() OVER ("
+                        "PARTITION BY machine_id, record_type "
+                        "ORDER BY recorded_on, id"
+                        ") AS next_number "
+                        "FROM maintenance_log"
+                        ") "
+                        "UPDATE maintenance_log AS log "
+                        "SET record_number = numbered.next_number "
+                        "FROM numbered WHERE log.id = numbered.id"
+                    )
+                )
+                connection.execute(
+                    text("DROP INDEX uq_maintenance_log_facility_type_number")
+                )
+            else:
+                connection.execute(
+                    text(
+                        "WITH numbered AS ("
+                        "SELECT id, ROW_NUMBER() OVER ("
+                        "PARTITION BY machine_id, record_type "
+                        "ORDER BY recorded_on, id"
+                        ") AS next_number, "
+                        "COALESCE(MAX(record_number) OVER ("
+                        "PARTITION BY machine_id, record_type"
+                        "), 0) AS current_max "
+                        "FROM maintenance_log"
+                        ") "
+                        "UPDATE maintenance_log AS log "
+                        "SET record_number = numbered.current_max + numbered.next_number "
+                        "FROM numbered "
+                        "WHERE log.id = numbered.id AND log.record_number IS NULL"
+                    )
+                )
             has_facility_foreign_key = any(
                 constraint.get("referred_table") == "facility"
                 and "facility_id" in (constraint.get("constrained_columns") or [])
@@ -240,12 +271,12 @@ def _ensure_existing_schema(connection) -> None:
                     "ON maintenance_log (record_number)"
                 )
             )
-        if "uq_maintenance_log_facility_type_number" not in log_indexes:
+        if "uq_maintenance_log_machine_type_number" not in log_indexes:
             connection.execute(
                 text(
-                    "CREATE UNIQUE INDEX uq_maintenance_log_facility_type_number "
-                    "ON maintenance_log (facility_id, record_type, record_number) "
-                    "WHERE facility_id IS NOT NULL AND record_number IS NOT NULL"
+                    "CREATE UNIQUE INDEX uq_maintenance_log_machine_type_number "
+                    "ON maintenance_log (machine_id, record_type, record_number) "
+                    "WHERE record_number IS NOT NULL"
                 )
             )
         if "ix_maintenance_log_is_deleted" not in log_indexes:

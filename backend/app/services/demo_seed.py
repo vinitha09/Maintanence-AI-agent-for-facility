@@ -623,22 +623,24 @@ def ensure_demo_data(session: Session) -> dict:
         new_log_ids.append(log.id)
         created["logs"] += 1
 
-    # Demo tracking numbers should read chronologically:
-    # Daily update #1..#9, Problem #1..#10, Repair solution #1..#13.
+    # Demo tracking numbers are machine-wise and separate by type.
+    # Example: P-101 Problem #1 and C-201 Problem #1 are different records.
     # This renumbering is limited to the labelled demo facility.
     demo_logs = session.exec(
         select(MaintenanceLog)
         .where(MaintenanceLog.facility_id == facility.id)
         .order_by(
+            MaintenanceLog.machine_id,
             MaintenanceLog.record_type,
             MaintenanceLog.recorded_on,
             MaintenanceLog.id,
         )
     ).all()
-    counters: dict[str, int] = {}
+    counters: dict[tuple[int, str], int] = {}
     for demo_log in demo_logs:
-        counters[demo_log.record_type] = counters.get(demo_log.record_type, 0) + 1
-        expected_number = counters[demo_log.record_type]
+        key = (demo_log.machine_id, demo_log.record_type)
+        counters[key] = counters.get(key, 0) + 1
+        expected_number = counters[key]
         if demo_log.record_number != expected_number:
             # Avoid transient unique-index collisions while renumbering.
             demo_log.record_number = None
@@ -646,8 +648,9 @@ def ensure_demo_data(session: Session) -> dict:
     session.flush()
     counters = {}
     for demo_log in demo_logs:
-        counters[demo_log.record_type] = counters.get(demo_log.record_type, 0) + 1
-        demo_log.record_number = counters[demo_log.record_type]
+        key = (demo_log.machine_id, demo_log.record_type)
+        counters[key] = counters.get(key, 0) + 1
+        demo_log.record_number = counters[key]
         session.add(demo_log)
     session.flush()
 
