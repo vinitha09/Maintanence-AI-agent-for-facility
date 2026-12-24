@@ -24,12 +24,14 @@ class DemoSeedDataTests(unittest.TestCase):
     def test_pump_has_repeat_bearing_history(self):
         pump_logs = [log for log in DEMO_LOGS if log[0] == "P-101"]
         bearing_logs = [
-            log for log in pump_logs if "bearing" in (log[3] + log[5]).lower()
+            log
+            for log in pump_logs
+            if "bearing" in " ".join(str(value or "") for value in log).lower()
         ]
         self.assertGreaterEqual(len(bearing_logs), 2)
 
     def test_logs_use_current_record_types_and_include_open_problems(self):
-        self.assertEqual(len(DEMO_LOGS), 26)
+        self.assertEqual(len(DEMO_LOGS), 32)
         self.assertLessEqual(
             {log[2] for log in DEMO_LOGS}, {"daily", "problem", "repair"}
         )
@@ -40,6 +42,32 @@ class DemoSeedDataTests(unittest.TestCase):
         self.assertEqual(
             {log[2] for log in DEMO_LOGS}, {"daily", "problem", "repair"}
         )
+
+    def test_problem_repair_and_daily_fields_are_not_mixed(self):
+        problems = {
+            (log[0], log[1], log[4]) for log in DEMO_LOGS if log[2] == "problem"
+        }
+        linked_repairs = []
+        for log in DEMO_LOGS:
+            _code, _date, record_type, symptoms, _desc, actions, outcome, _status, related = log
+            if record_type == "daily":
+                self.assertIsNone(symptoms)
+                self.assertIsNone(actions)
+                self.assertIsNone(outcome)
+                self.assertIsNone(related)
+            elif record_type == "problem":
+                self.assertTrue(symptoms)
+                self.assertIsNone(actions)
+                self.assertIsNone(outcome)
+                self.assertIsNone(related)
+            else:
+                self.assertIsNone(symptoms)
+                self.assertTrue(actions)
+                self.assertTrue(outcome)
+                if related:
+                    linked_repairs.append(log)
+                    self.assertIn((log[0], log[1], related), problems)
+        self.assertEqual(len(linked_repairs), 6)
 
     def test_manual_chunks_have_pages_for_citations(self):
         self.assertEqual(len(DEMO_MANUAL_CHUNKS), 9)

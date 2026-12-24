@@ -22,6 +22,46 @@ router = APIRouter(
 )
 
 
+
+def _validate_related_problem(
+    session: Session,
+    *,
+    machine_id: int,
+    record_type: str,
+    related_problem_id: int | None,
+    record_id: int | None = None,
+) -> MaintenanceLog | None:
+    """Return the open problem a repair fixes, or reject a bad link."""
+    if related_problem_id is None:
+        return None
+    if record_type != "repair":
+        raise HTTPException(
+            status_code=422,
+            detail="Only a repair can be linked to a reported problem.",
+        )
+    if record_id is not None and related_problem_id == record_id:
+        raise HTTPException(
+            status_code=422,
+            detail="A repair cannot be linked to itself.",
+        )
+    problem = session.get(MaintenanceLog, related_problem_id)
+    if (
+        problem is None
+        or problem.is_deleted
+        or problem.record_type != "problem"
+        or problem.machine_id != machine_id
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Select an open problem for this machine.",
+        )
+    if problem.status == "CLOSED":
+        raise HTTPException(
+            status_code=422,
+            detail="This problem is already closed. Select an open problem.",
+        )
+    return problem
+
 @router.get("", response_model=list[MaintenanceLogRead])
 def list_maintenance_logs(
     session: Session = Depends(get_session),
@@ -48,12 +88,25 @@ def create_maintenance_log(
     machine = session.get(Machine, log_data.machine_id)
     if machine is None or machine.is_deleted:
         raise HTTPException(status_code=404, detail="Machine not found.")
+    problem = _validate_related_problem(
+        session,
+        machine_id=log_data.machine_id,
+        record_type=log_data.record_type,
+        related_problem_id=log_data.related_problem_id,
+    )
     record = MaintenanceLog(
         **log_data.model_dump(),
         user_id=user.id,
-        status="OPEN",
+        # Only problems wait for action. Daily checks and completed
+        # repairs are finished records.
+        status="OPEN" if log_data.record_type == "problem" else "CLOSED",
     )
     session.add(record)
+    if problem is not None:
+        # Saving the linked repair is the action that closes the problem;
+        # users should not need a second, separate close step.
+        problem.status = "CLOSED"
+        session.add(problem)
     session.commit()
     session.refresh(record)
     if record.id is None:
@@ -93,11 +146,26 @@ def update_maintenance_log(
         "symptoms": updates.get("symptoms", record.symptoms),
         "repair_actions": updates.get("repair_actions", record.repair_actions),
         "outcome": updates.get("outcome", record.outcome),
+        "related_problem_id": updates.get(
+            "related_problem_id", record.related_problem_id
+        ),
         "recorded_on": record.recorded_on,
     }
     MaintenanceLogCreate.model_validate(combined)
+    problem = None
+    if "related_problem_id" in updates and updates["related_problem_id"] is not None:
+        problem = _validate_related_problem(
+            session,
+            machine_id=record.machine_id,
+            record_type=record.record_type,
+            related_problem_id=updates["related_problem_id"],
+            record_id=record.id,
+        )
     record.sqlmodel_update(updates)
     session.add(record)
+    if problem is not None:
+        problem.status = "CLOSED"
+        session.add(problem)
     session.commit()
     session.refresh(record)
     if record.id is not None:

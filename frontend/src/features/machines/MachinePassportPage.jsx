@@ -88,10 +88,12 @@ export default function MachinePassportPage({
 
   const summary = useMemo(() => {
     const breakdowns = logs.filter((log) =>
-      String(log.record_type).toUpperCase().includes("BREAKDOWN")
+      ["problem", "breakdown"].includes(String(log.record_type).toLowerCase())
     ).length;
-    const open = logs.filter((log) =>
-      ["OPEN", "IN_PROGRESS"].includes(String(log.status).toUpperCase())
+    const open = logs.filter(
+      (log) =>
+        log.record_type === "problem" &&
+        ["OPEN", "IN_PROGRESS"].includes(String(log.status).toUpperCase())
     ).length;
     return {
       breakdowns,
@@ -165,14 +167,14 @@ export default function MachinePassportPage({
           <small>Digitized maintenance entries</small>
         </article>
         <article className="content-card">
-          <span>Breakdowns</span>
+          <span>Problems reported</span>
           <strong>{loading ? "…" : summary.breakdowns}</strong>
-          <small>Recorded failure events</small>
+          <small>Faults reported for this machine</small>
         </article>
         <article className="content-card">
-          <span>Open records</span>
+          <span>Open problems</span>
           <strong>{loading ? "…" : summary.open}</strong>
-          <small>Still needs attention</small>
+          <small>Waiting for a linked repair</small>
         </article>
         <article className="content-card">
           <span>Last record</span>
@@ -216,24 +218,42 @@ export default function MachinePassportPage({
                           <h3>{readable(log.record_type)}</h3>
                         </div>
                         <span className="passport-chip">
-                          {readable(log.status)}
+                          {log.record_type === "problem"
+                            ? log.status === "CLOSED"
+                              ? "Problem closed"
+                              : "Open problem"
+                            : log.record_type === "repair"
+                              ? "Repair completed"
+                              : "Routine check"}
                         </span>
                       </div>
-                      <p>{log.description}</p>
-                      {(log.symptoms || log.repair_actions || log.outcome) && (
-                        <details className="log-more">
-                          <summary>More details</summary>
-                          {log.symptoms && (
-                            <p><strong>Symptoms:</strong> {log.symptoms}</p>
-                          )}
-                          {log.repair_actions && (
-                            <p><strong>Work done:</strong> {log.repair_actions}</p>
-                          )}
-                          {log.outcome && (
-                            <p><strong>Outcome:</strong> {log.outcome}</p>
-                          )}
-                        </details>
+                      {log.record_type === "problem" && log.symptoms && (
+                        <p><strong>Symptoms:</strong> {log.symptoms}</p>
                       )}
+                      <p>
+                        {log.record_type === "problem" && <strong>What is wrong: </strong>}
+                        {log.record_type === "repair" && <strong>Fault / root cause: </strong>}
+                        {log.description}
+                      </p>
+                      {log.record_type === "repair" && (
+                        <p className="linked-record">
+                          {log.related_problem_id
+                            ? "This repair closed a reported problem."
+                            : "Preventive or direct repair — no reported problem linked."}
+                        </p>
+                      )}
+                      {log.record_type === "repair" &&
+                        (log.repair_actions || log.outcome) && (
+                          <details className="log-more">
+                            <summary>Work done and result</summary>
+                            {log.repair_actions && (
+                              <p><strong>Work done:</strong> {log.repair_actions}</p>
+                            )}
+                            {log.outcome && (
+                              <p><strong>Result:</strong> {log.outcome}</p>
+                            )}
+                          </details>
+                        )}
                     </article>
                   </li>
                 ))}
