@@ -24,9 +24,10 @@ export async function apiFetch(path, options = {}) {
     ? path
     : `${API_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 
-  const headers = new Headers(options.headers || {});
-  const request = { ...options, credentials: "include", headers };
-  const retryable = isRetryable(path, options);
+  const { retry = true, ...fetchOptions } = options;
+  const headers = new Headers(fetchOptions.headers || {});
+  const request = { ...fetchOptions, credentials: "include", headers };
+  const retryable = retry && isRetryable(path, fetchOptions);
 
   let lastError;
   for (let attempt = 0; attempt <= WAKE_RETRY_DELAYS_MS.length; attempt++) {

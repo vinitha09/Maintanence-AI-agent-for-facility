@@ -170,6 +170,13 @@ def _ensure_existing_schema(connection) -> None:
                 for index in inspect(connection).get_indexes("maintenance_log")
             }
             if "uq_maintenance_log_facility_type_number" in early_log_indexes:
+                # Drop the old facility-wide unique index first. Machine-wise
+                # numbering intentionally repeats #1 on different machines,
+                # so assigning those numbers while the old index still exists
+                # raises a unique violation and crashes backend startup.
+                connection.execute(
+                    text("DROP INDEX uq_maintenance_log_facility_type_number")
+                )
                 connection.execute(
                     text(
                         "UPDATE maintenance_log SET record_number = NULL "
@@ -189,9 +196,6 @@ def _ensure_existing_schema(connection) -> None:
                         "SET record_number = numbered.next_number "
                         "FROM numbered WHERE log.id = numbered.id"
                     )
-                )
-                connection.execute(
-                    text("DROP INDEX uq_maintenance_log_facility_type_number")
                 )
             else:
                 connection.execute(
