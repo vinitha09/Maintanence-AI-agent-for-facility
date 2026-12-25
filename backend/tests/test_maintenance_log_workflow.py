@@ -17,6 +17,14 @@ class MaintenanceLogWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(record.related_problem_id, 10)
 
+    def test_old_facility_index_drops_before_machine_renumber(self):
+        from pathlib import Path
+
+        source = Path("backend/app/db/connection.py").read_text()
+        drop_at = source.index("DROP INDEX uq_maintenance_log_facility_type_number")
+        renumber_at = source.index("PARTITION BY machine_id, record_type")
+        self.assertLess(drop_at, renumber_at)
+
     def test_read_model_exposes_tracking_number(self):
         record = MaintenanceLogRead(
             id=99,

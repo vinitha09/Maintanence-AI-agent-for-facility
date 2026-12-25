@@ -270,17 +270,23 @@ function App() {
   useEffect(() => {
     let active = true;
     async function loadSession() {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 8000);
       try {
-        const response = await apiFetch("/auth/me");
+        const response = await apiFetch("/auth/me", {
+          retry: false,
+          signal: controller.signal,
+        });
         if (response.ok) {
           const currentUser = await response.json();
           if (active) setUser(currentUser);
         }
       } catch (requestError) {
-        if (active) {
+        if (active && requestError.name !== "AbortError") {
           setError(`Could not connect to the authentication service: ${requestError.message}`);
         }
       } finally {
+        window.clearTimeout(timeout);
         if (active) setAuthLoading(false);
       }
     }
